@@ -37,9 +37,20 @@ See `GLOSSARY.md` and `docs/adr/0001`–`0005` for settled architectural decisio
    - Visible privacy note beneath intake box regarding Gemini Free Tier prompt usage.
 
 4. **Results, Lead Capture & Public Shareable URL (`/r/[id]`)**:
-   - Headline totals, per-line breakdown + 1-sentence reason, Top-3 model comparisons synced to `src/data/models.ts` / `MODEL_TIERS.md`, lever chart, and conditional CTAs (`> $1,000/mo` Meterline call, `< $50/mo` honest price-drop alert, `$50–$1,000/mo` standard save/share).
-   - Strict `reports` vs `leads` table separation, 10-char URL-safe `nanoid`, server-recomputed snapshots (max 20 lines, `pricing_checked_date`), idempotent `report_id` reuse, `robots: noindex` on `/r/[id]`, and dynamic `next/og` card.
+   - Headline totals, per-line breakdown + 1-sentence reason, Top-3 model comparisons synced to `src/data/models.ts` / `MODEL_TIERS.md`, lever chart, router-overhead & cross-provider disclosures, and separate display of **"Self-serve API savings"** vs **"+ Meterline 20%"**.
+   - Conditional CTAs (`> $1,000/mo` Meterline call, `< $50/mo` honest price-drop alert, `$50–$1,000/mo` standard save/share), with lead capture (`email` plus optional `company_name`, `role`, `monthly_spend_band`) gated strictly after results render.
+   - Strict `reports` vs `leads` table separation, 10-char URL-safe `nanoid`, server-recomputed snapshots (max 20 lines, `pricing_checked_date`), idempotent `report_id` reuse, raw plain-English intake text stripped from `/r/[id]`, `robots: noindex` on `/r/[id]`, and dynamic `next/og` `og:image` + Twitter/X card meta tags.
 
 ## 4. 5-Day Execution Gates
 
-Build strictly day-by-day per `docs/master_project_brief.md` and `docs/tickets/`.
+Build strictly day-by-day per [master_project_brief.md](./master_project_brief.md) and the Day 1–5 tickets under `docs/tickets/` (`01-day-1-scaffold-and-verified-catalog.md` through `05-day-5-polish-business-docs-and-audit.md`).
+
+## 5. Verification & Deliverables
+
+- **Mobile Lighthouse Targets (Deployed URL):** Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90.
+- **Automated Tests (≥ 8 total):** ≥ 5 on deterministic Cost Engine (including explicit proof of zero double-counting) + ≥ 2 on LLM intake schema validation & fallback.
+- **Git & CI Discipline:** Public GitHub repository, `.github/workflows/ci.yml` passing lint + type-check + tests on `main`, and Conventional Commits across ≥ 5 distinct calendar days.
+- **14 Required Root Deliverables:**
+  - Engineering (9): `README.md`, `ARCHITECTURE.md`, `BUILD_LOG.md` (all 6 days), `RETRO.md` (5 answers, 150–400 words each), `TESTS.md`, `.github/workflows/ci.yml`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md`.
+  - Entrepreneurial (5): `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md` (3 real calls), `LANDING_COPY.md`, `METRICS.md`.
+

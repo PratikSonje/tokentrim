@@ -1,6 +1,6 @@
 # Zero-Cost Gemini Intake with Postgres Atomic Spend Cap and Rate Limiting
 
-Plain-English intake uses the Google Gemini API Free Tier (Flash-Lite via Google AI Studio) with structured JSON output, strict Zod validation, a `2,000`-character input limit, and a tight output/thinking cap—backed by Neon Postgres for both an atomic `$5.00/day` shadow spend cap (`5_000_000` microdollars + global daily request cap) and hashed-IP rate limiting, keeping total infrastructure at `$0/month` with zero credit card required.
+Plain-English intake uses the Google Gemini API Free Tier (`gemini-3.5-flash-lite` via Google AI Studio, which has no announced shutdown date—unlike `gemini-3.1-flash-lite`, scheduled for shutdown on May 7, 2027) with structured JSON output, strict Zod validation, a `2,000`-character input limit, and a tight output/thinking cap—backed by Neon Postgres for both an atomic `$5.00/day` shadow spend cap (`5_000_000` microdollars + global daily request cap) and hashed-IP rate limiting, keeping total infrastructure at `$0/month` with zero credit card required.
 
 ## Considered Options
 
