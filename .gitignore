@@ -1,3 +1,16 @@
 .agents/mattpocock-skills/
 .scratch/
 docs/*.pdf
+
+# Dependencies & Next.js build output
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+
+# Local environment files (never commit secrets)
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
