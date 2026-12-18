@@ -29,7 +29,7 @@ See `GLOSSARY.md` and `docs/adr/0001`–`0005` for settled architectural decisio
 2. **Sequential 5-Lever Waterfall (Zero Double-Counting)**:
    - Order: `Model Downgrade → Routing → Prompt Caching → Batch Pricing → Meterline Committed Capacity (20% off)`
    - Invariant: `Baseline Spend - Σ(Lever Savings) = Optimised Spend`
-   - Quality-tier routing rules (`ROUTING_SPLIT_BY_TASK` for `good enough is fine`, `0%` for `must stay frontier` and `cheapest that works`), same-provider preference with cross-provider flag, deterministic escalation (`smallest → mid-tier → flagship`), current-model cost guard & unqualified-current-model quality warning, and router-overhead disclosure.
+   - Quality-tier rules: global cheapest qualifying model in Step 1 (Model Downgrade, cross-provider flagged when switching providers), `ROUTING_SPLIT_BY_TASK` in Step 2 for `good enough is fine` (`0%` for `must stay frontier` and `cheapest that works`) with same-provider preference and cross-provider fallback flag, deterministic escalation (`smallest → mid-tier → flagship`), current-model cost guard & quality warning for unqualified or below-frontier current models, and router-overhead disclosure.
 
 3. **Plain-English Intake & Guardrails**:
    - `2,000`-char input cap, tight output/thinking budget, explicit timeout, Zod schema validation, `"Inferred"` badges + human review before calculation, and full manual-form fallback.
