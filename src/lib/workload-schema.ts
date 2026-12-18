@@ -4,7 +4,6 @@ import {
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
   getModelById,
-  type ProviderId,
   type QualityRequirement,
   type TaskType,
 } from "@/data/models";
@@ -14,17 +13,7 @@ export const WORKLOAD_DRAFT_SCHEMA_VERSION = 1 as const;
 export const MAX_WORKLOAD_LINES = 20;
 export const WORKLOAD_STORAGE_KEY = "tokentrim.workload.draft.v1";
 
-export const PROVIDER_OPTIONS: ReadonlyArray<{
-  id: ProviderId;
-  label: string;
-}> = [
-  { id: "openai", label: "OpenAI" },
-  { id: "anthropic", label: "Anthropic" },
-  { id: "google", label: "Google" },
-  { id: "mistral", label: "Mistral" },
-  { id: "deepseek", label: "DeepSeek" },
-  { id: "together", label: "Together AI" },
-];
+const DRAFT_NUMERIC_STRING_MAX_LENGTH = 200;
 
 const taskTypeTuple = TASK_TYPES as unknown as [TaskType, ...TaskType[]];
 const qualityTuple = QUALITY_REQUIREMENTS as unknown as [
@@ -32,7 +21,18 @@ const qualityTuple = QUALITY_REQUIREMENTS as unknown as [
   ...QualityRequirement[],
 ];
 
-export const workloadLineSchema = z.object({
+function parseStrictNumberInput(value: unknown): unknown {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : value;
+  }
+  return value;
+}
+
+export const workloadLineSchema = z.strictObject({
   id: z.string().trim().min(1).max(64),
   label: z.string().trim().max(80).optional().default(""),
   modelId: z
@@ -41,44 +41,51 @@ export const workloadLineSchema = z.object({
     .refine((id) => getModelById(id) !== undefined, {
       message: "Select a verified model from the catalog.",
     }),
-  requestsPerMonth: z.coerce
-    .number({ error: "Enter monthly requests as a number." })
-    .int("Monthly requests must be a whole number.")
-    .min(1, "Monthly requests must be at least 1.")
-    .max(1_000_000_000, "Monthly requests cannot exceed 1,000,000,000."),
-  avgInputTokens: z.coerce
-    .number({ error: "Enter average input tokens as a number." })
-    .int("Average input tokens must be a whole number.")
-    .min(1, "Average input tokens must be at least 1.")
-    .max(2_000_000, "Average input tokens cannot exceed 2,000,000."),
-  avgOutputTokens: z.coerce
-    .number({ error: "Enter average output tokens as a number." })
-    .int("Average output tokens must be a whole number.")
-    .min(1, "Average output tokens must be at least 1.")
-    .max(1_000_000, "Average output tokens cannot exceed 1,000,000."),
+  requestsPerMonth: z.preprocess(
+    parseStrictNumberInput,
+    z
+      .number({ error: "Enter monthly requests as a number." })
+      .int("Monthly requests must be a whole number.")
+      .min(1, "Monthly requests must be at least 1.")
+      .max(1_000_000_000, "Monthly requests cannot exceed 1,000,000,000."),
+  ),
+  avgInputTokens: z.preprocess(
+    parseStrictNumberInput,
+    z
+      .number({ error: "Enter average input tokens as a number." })
+      .int("Average input tokens must be a whole number.")
+      .min(1, "Average input tokens must be at least 1.")
+      .max(2_000_000, "Average input tokens cannot exceed 2,000,000."),
+  ),
+  avgOutputTokens: z.preprocess(
+    parseStrictNumberInput,
+    z
+      .number({ error: "Enter average output tokens as a number." })
+      .int("Average output tokens must be a whole number.")
+      .min(1, "Average output tokens must be at least 1.")
+      .max(1_000_000, "Average output tokens cannot exceed 1,000,000."),
+  ),
   taskType: z.enum(taskTypeTuple, {
     error: "Select one of the 6 canonical task types.",
   }),
   qualityRequirement: z.enum(qualityTuple, {
     error: "Select a quality requirement.",
   }),
-  repeatedPrefixShare: z.coerce
-    .number({ error: "Enter repeated prefix share (0–100%)." })
-    .min(0, "Repeated prefix share must be between 0% and 100%.")
-    .max(100, "Repeated prefix share must be between 0% and 100%."),
-  deferrableShare: z.coerce
-    .number({ error: "Enter 24h-deferrable share (0–100%)." })
-    .min(0, "Deferrable share must be between 0% and 100%.")
-    .max(100, "Deferrable share must be between 0% and 100%."),
+  repeatedPrefixShare: z.preprocess(
+    parseStrictNumberInput,
+    z
+      .number({ error: "Enter repeated prefix share (0–100%)." })
+      .min(0, "Repeated prefix share must be between 0% and 100%.")
+      .max(100, "Repeated prefix share must be between 0% and 100%."),
+  ),
+  deferrableShare: z.preprocess(
+    parseStrictNumberInput,
+    z
+      .number({ error: "Enter 24h-deferrable share (0–100%)." })
+      .min(0, "Deferrable share must be between 0% and 100%.")
+      .max(100, "Deferrable share must be between 0% and 100%."),
+  ),
 });
-
-export const workloadLinesSchema = z
-  .array(workloadLineSchema)
-  .min(1, "Add at least 1 workload line.")
-  .max(
-    MAX_WORKLOAD_LINES,
-    `Workloads are capped at ${MAX_WORKLOAD_LINES} lines.`,
-  );
 
 /**
  * Permissive draft representation stored in localStorage so partial edits
@@ -112,13 +119,13 @@ const draftLineSchema = z
       .refine((id) => getModelById(id) !== undefined, {
         message: "Unknown model",
       }),
-    requestsPerMonth: z.string().max(20),
-    avgInputTokens: z.string().max(20),
-    avgOutputTokens: z.string().max(20),
+    requestsPerMonth: z.string().max(DRAFT_NUMERIC_STRING_MAX_LENGTH),
+    avgInputTokens: z.string().max(DRAFT_NUMERIC_STRING_MAX_LENGTH),
+    avgOutputTokens: z.string().max(DRAFT_NUMERIC_STRING_MAX_LENGTH),
     taskType: z.enum(taskTypeTuple),
     qualityRequirement: z.enum(qualityTuple),
-    repeatedPrefixShare: z.string().max(10),
-    deferrableShare: z.string().max(10),
+    repeatedPrefixShare: z.string().max(DRAFT_NUMERIC_STRING_MAX_LENGTH),
+    deferrableShare: z.string().max(DRAFT_NUMERIC_STRING_MAX_LENGTH),
   })
   .strip();
 
@@ -129,10 +136,10 @@ export const workloadDraftSchema = z
   })
   .strip();
 
-export function createBlankDraftLine(index = 1): DraftWorkloadLine {
+export function createBlankDraftLine(): DraftWorkloadLine {
   const defaultModelId = MODELS[0]?.id ?? "gpt-6.3-astra";
   return {
-    id: `line-${index}-${Math.random().toString(36).slice(2, 7)}`,
+    id: `line-${crypto.randomUUID()}`,
     label: "",
     modelId: defaultModelId,
     requestsPerMonth: "40000",
@@ -142,6 +149,99 @@ export function createBlankDraftLine(index = 1): DraftWorkloadLine {
     qualityRequirement: "good enough is fine",
     repeatedPrefixShare: "50",
     deferrableShare: "0",
+  };
+}
+
+function coerceDraftNumericString(value: unknown): string {
+  if (typeof value === "string") {
+    return value.slice(0, DRAFT_NUMERIC_STRING_MAX_LENGTH);
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value).slice(0, DRAFT_NUMERIC_STRING_MAX_LENGTH);
+  }
+  return "";
+}
+
+function sanitizeDraftLine(rawLine: unknown): DraftWorkloadLine | null {
+  const parsed = draftLineSchema.safeParse(rawLine);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  if (!rawLine || typeof rawLine !== "object" || Array.isArray(rawLine)) {
+    return null;
+  }
+
+  const record = rawLine as Record<string, unknown>;
+  const fallbackModelId = MODELS[0]?.id ?? "gpt-6.3-astra";
+  const candidate: DraftWorkloadLine = {
+    id:
+      typeof record.id === "string" && record.id.trim().length > 0
+        ? record.id.trim().slice(0, 64)
+        : `line-${crypto.randomUUID()}`,
+    label: typeof record.label === "string" ? record.label.slice(0, 80) : "",
+    modelId:
+      typeof record.modelId === "string" && getModelById(record.modelId)
+        ? record.modelId
+        : fallbackModelId,
+    requestsPerMonth: coerceDraftNumericString(record.requestsPerMonth),
+    avgInputTokens: coerceDraftNumericString(record.avgInputTokens),
+    avgOutputTokens: coerceDraftNumericString(record.avgOutputTokens),
+    taskType: TASK_TYPES.includes(record.taskType as TaskType)
+      ? (record.taskType as TaskType)
+      : "chat",
+    qualityRequirement: QUALITY_REQUIREMENTS.includes(
+      record.qualityRequirement as QualityRequirement,
+    )
+      ? (record.qualityRequirement as QualityRequirement)
+      : "good enough is fine",
+    repeatedPrefixShare: coerceDraftNumericString(record.repeatedPrefixShare),
+    deferrableShare: coerceDraftNumericString(record.deferrableShare),
+  };
+
+  const repaired = draftLineSchema.safeParse(candidate);
+  return repaired.success ? repaired.data : null;
+}
+
+export function sanitizeWorkloadDraft(
+  raw: unknown,
+  options?: { requireSchemaVersion?: boolean },
+): WorkloadDraftPayload {
+  const parsed = workloadDraftSchema.safeParse(raw);
+  if (parsed.success) {
+    return parsed.data;
+  }
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return INITIAL_DEFAULT_DRAFT;
+  }
+
+  const record = raw as Record<string, unknown>;
+  if (
+    options?.requireSchemaVersion &&
+    record.schemaVersion !== WORKLOAD_DRAFT_SCHEMA_VERSION
+  ) {
+    return INITIAL_DEFAULT_DRAFT;
+  }
+
+  if (!Array.isArray(record.lines)) {
+    return INITIAL_DEFAULT_DRAFT;
+  }
+
+  const sanitizedLines: DraftWorkloadLine[] = [];
+  for (const entry of record.lines.slice(0, MAX_WORKLOAD_LINES)) {
+    const cleanLine = sanitizeDraftLine(entry);
+    if (cleanLine) {
+      sanitizedLines.push(cleanLine);
+    }
+  }
+
+  if (sanitizedLines.length === 0) {
+    return INITIAL_DEFAULT_DRAFT;
+  }
+
+  return {
+    schemaVersion: WORKLOAD_DRAFT_SCHEMA_VERSION,
+    lines: sanitizedLines,
   };
 }
 
@@ -205,9 +305,7 @@ export const EXAMPLE_WORKLOAD_DRAFT: WorkloadDraftPayload = {
   ],
 };
 
-export type LineFieldErrors = Partial<
-  Record<keyof WorkloadLineInput | "modelId", string>
->;
+export type LineFieldErrors = Partial<Record<keyof WorkloadLineInput, string>>;
 
 export interface WorkloadValidationResult {
   valid: boolean;
@@ -241,31 +339,7 @@ export function validateDraftWorkload(
   let hasErrors = false;
 
   for (const draft of draftLines) {
-    const candidate = {
-      ...draft,
-      requestsPerMonth:
-        draft.requestsPerMonth.trim() === ""
-          ? undefined
-          : Number(draft.requestsPerMonth),
-      avgInputTokens:
-        draft.avgInputTokens.trim() === ""
-          ? undefined
-          : Number(draft.avgInputTokens),
-      avgOutputTokens:
-        draft.avgOutputTokens.trim() === ""
-          ? undefined
-          : Number(draft.avgOutputTokens),
-      repeatedPrefixShare:
-        draft.repeatedPrefixShare.trim() === ""
-          ? undefined
-          : Number(draft.repeatedPrefixShare),
-      deferrableShare:
-        draft.deferrableShare.trim() === ""
-          ? undefined
-          : Number(draft.deferrableShare),
-    };
-
-    const result = workloadLineSchema.safeParse(candidate);
+    const result = workloadLineSchema.safeParse(draft);
     if (result.success) {
       parsedLines.push(result.data);
     } else {

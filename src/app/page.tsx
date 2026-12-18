@@ -1,4 +1,5 @@
 import { WorkloadForm } from "@/components/WorkloadForm";
+import { MODELS } from "@/data/models";
 
 export default function HomePage() {
   return (
@@ -11,9 +12,9 @@ export default function HomePage() {
           Audit your LLM workload across 5 deterministic savings levers.
         </h1>
         <p className="max-w-2xl text-sm text-slate-300 sm:text-base">
-          Enter one or more Workload Lines below across 23 verified models from 6
-          providers. All calculations run deterministically in sequential
-          waterfall order with zero double-counting.
+          Enter one or more Workload Lines below across {MODELS.length} verified
+          models from 6 providers. All calculations run deterministically in
+          sequential waterfall order with zero double-counting.
         </p>
       </header>
 

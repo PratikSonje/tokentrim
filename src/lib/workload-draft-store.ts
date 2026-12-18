@@ -2,7 +2,7 @@ import {
   INITIAL_DEFAULT_DRAFT,
   WORKLOAD_DRAFT_SCHEMA_VERSION,
   WORKLOAD_STORAGE_KEY,
-  workloadDraftSchema,
+  sanitizeWorkloadDraft,
   type WorkloadDraftPayload,
 } from "./workload-schema";
 
@@ -18,11 +18,7 @@ function readFromLocalStorage(): WorkloadDraftPayload {
     const raw = window.localStorage.getItem(WORKLOAD_STORAGE_KEY);
     if (!raw) return INITIAL_DEFAULT_DRAFT;
     const parsedJson: unknown = JSON.parse(raw);
-    const parsed = workloadDraftSchema.safeParse(parsedJson);
-    if (parsed.success) {
-      return parsed.data;
-    }
-    return INITIAL_DEFAULT_DRAFT;
+    return sanitizeWorkloadDraft(parsedJson, { requireSchemaVersion: true });
   } catch {
     return INITIAL_DEFAULT_DRAFT;
   }
@@ -45,9 +41,12 @@ export function subscribeWorkloadDraft(listener: () => void): () => void {
 
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0 && typeof window !== "undefined" && storageBound) {
-      window.removeEventListener("storage", handleStorageEvent);
-      storageBound = false;
+    if (listeners.size === 0) {
+      cachedDraft = null;
+      if (typeof window !== "undefined" && storageBound) {
+        window.removeEventListener("storage", handleStorageEvent);
+        storageBound = false;
+      }
     }
   };
 }
@@ -67,12 +66,10 @@ export function getWorkloadDraftServerSnapshot(): WorkloadDraftPayload {
 }
 
 export function saveWorkloadDraft(nextDraft: WorkloadDraftPayload): void {
-  const sanitized = workloadDraftSchema.safeParse({
+  const payload = sanitizeWorkloadDraft({
     schemaVersion: WORKLOAD_DRAFT_SCHEMA_VERSION,
     lines: nextDraft.lines,
   });
-
-  const payload = sanitized.success ? sanitized.data : INITIAL_DEFAULT_DRAFT;
   cachedDraft = payload;
 
   if (typeof window !== "undefined") {

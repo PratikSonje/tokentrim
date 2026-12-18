@@ -24,13 +24,17 @@ import {
 import {
   EXAMPLE_WORKLOAD_DRAFT,
   MAX_WORKLOAD_LINES,
-  PROVIDER_OPTIONS,
   WORKLOAD_DRAFT_SCHEMA_VERSION,
   createBlankDraftLine,
   validateDraftWorkload,
   type DraftWorkloadLine,
   type LineFieldErrors,
 } from "@/lib/workload-schema";
+
+const PROVIDER_OPTIONS: ReadonlyArray<{ id: ProviderId; label: string }> =
+  Array.from(
+    new Map(MODELS.map((model) => [model.provider, model.providerLabel])).entries(),
+  ).map(([id, label]) => ({ id, label }));
 
 function formatUsd(amount: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -39,6 +43,21 @@ function formatUsd(amount: number): string {
     minimumFractionDigits: amount > 0 && amount < 10 ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+function formatPer1MUsd(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  }).format(amount);
+}
+
+function hasAnyLineErrors(errors: Record<string, LineFieldErrors>): boolean {
+  return Object.values(errors).some(
+    (fieldErrors) => Object.keys(fieldErrors).length > 0,
+  );
 }
 
 const QUALITY_DESCRIPTIONS: Record<QualityRequirement, string> = {
@@ -76,12 +95,18 @@ export function WorkloadForm() {
     field: keyof LineFieldErrors,
   ): void {
     if (!lineErrors[lineId]?.[field]) return;
-    setLineErrors((prev) => {
-      const nextLineErrs = { ...prev[lineId] };
-      delete nextLineErrs[field];
-      return { ...prev, [lineId]: nextLineErrs };
-    });
-    setFormError(null);
+    const nextLineErrs = { ...lineErrors[lineId] };
+    delete nextLineErrs[field];
+    const nextErrors = { ...lineErrors };
+    if (Object.keys(nextLineErrs).length === 0) {
+      delete nextErrors[lineId];
+    } else {
+      nextErrors[lineId] = nextLineErrs;
+    }
+    setLineErrors(nextErrors);
+    if (!hasAnyLineErrors(nextErrors)) {
+      setFormError(null);
+    }
   }
 
   function handleLineChange<K extends keyof DraftWorkloadLine>(
@@ -93,6 +118,7 @@ export function WorkloadForm() {
       line.id === lineId ? { ...line, [field]: value } : line,
     );
     updateLines(nextLines);
+    setPreviewResult(null);
     if (field !== "id" && field !== "label") {
       clearFieldError(lineId, field as keyof LineFieldErrors);
     }
@@ -106,18 +132,22 @@ export function WorkloadForm() {
 
   function handleAddLine(): void {
     if (lines.length >= MAX_WORKLOAD_LINES) return;
-    updateLines([...lines, createBlankDraftLine(lines.length + 1)]);
-    setFormError(null);
+    updateLines([...lines, createBlankDraftLine()]);
+    setPreviewResult(null);
+    if (!hasAnyLineErrors(lineErrors)) {
+      setFormError(null);
+    }
   }
 
   function handleRemoveLine(lineId: string): void {
     if (lines.length <= 1) return;
     updateLines(lines.filter((line) => line.id !== lineId));
-    setLineErrors((prev) => {
-      const copy = { ...prev };
-      delete copy[lineId];
-      return copy;
-    });
+    const nextErrors = { ...lineErrors };
+    delete nextErrors[lineId];
+    setLineErrors(nextErrors);
+    if (!hasAnyLineErrors(nextErrors)) {
+      setFormError(null);
+    }
     setPreviewResult(null);
   }
 
@@ -289,7 +319,7 @@ export function WorkloadForm() {
                       htmlFor={`${line.id}-model`}
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Current model (23 verified models)
+                      Current model ({MODELS.length} verified models)
                     </label>
                     <select
                       id={`${line.id}-model`}
@@ -315,8 +345,9 @@ export function WorkloadForm() {
                       id={`${line.id}-model-meta`}
                       className="mt-1 text-xs text-slate-400"
                     >
-                      {selectedModel.supportsCaching
-                        ? `Prompt caching: $${selectedModel.cacheReadPricePer1M}/1M read`
+                      {selectedModel.supportsCaching &&
+                      selectedModel.cacheReadPricePer1M !== null
+                        ? `Prompt caching: ${formatPer1MUsd(selectedModel.cacheReadPricePer1M)}/1M read`
                         : "Prompt caching: unsupported"}
                       {" · "}
                       {selectedModel.supportsBatch
@@ -347,6 +378,8 @@ export function WorkloadForm() {
                       type="number"
                       inputMode="numeric"
                       min={1}
+                      max={1_000_000_000}
+                      maxLength={20}
                       step={1}
                       value={line.requestsPerMonth}
                       aria-invalid={Boolean(errs.requestsPerMonth)}
@@ -388,6 +421,8 @@ export function WorkloadForm() {
                       type="number"
                       inputMode="numeric"
                       min={1}
+                      max={2_000_000}
+                      maxLength={20}
                       step={1}
                       value={line.avgInputTokens}
                       aria-invalid={Boolean(errs.avgInputTokens)}
@@ -429,6 +464,8 @@ export function WorkloadForm() {
                       type="number"
                       inputMode="numeric"
                       min={1}
+                      max={1_000_000}
+                      maxLength={20}
                       step={1}
                       value={line.avgOutputTokens}
                       aria-invalid={Boolean(errs.avgOutputTokens)}
@@ -555,6 +592,7 @@ export function WorkloadForm() {
                       inputMode="decimal"
                       min={0}
                       max={100}
+                      maxLength={12}
                       step={1}
                       value={line.repeatedPrefixShare}
                       aria-invalid={Boolean(errs.repeatedPrefixShare)}
@@ -597,6 +635,7 @@ export function WorkloadForm() {
                       inputMode="decimal"
                       min={0}
                       max={100}
+                      maxLength={12}
                       step={1}
                       value={line.deferrableShare}
                       aria-invalid={Boolean(errs.deferrableShare)}

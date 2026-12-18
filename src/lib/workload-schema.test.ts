@@ -6,6 +6,7 @@ import {
   createBlankDraftLine,
   validateDraftWorkload,
   workloadDraftSchema,
+  workloadLineSchema,
 } from "./workload-schema";
 
 describe("Workload form Zod schema & draft sanitizer", () => {
@@ -18,7 +19,7 @@ describe("Workload form Zod schema & draft sanitizer", () => {
 
   it("reports inline field errors for invalid counts, percentages, and unknown model IDs", () => {
     const badLine = {
-      ...createBlankDraftLine(1),
+      ...createBlankDraftLine(),
       id: "bad-1",
       modelId: "not-a-real-model",
       requestsPerMonth: "0",
@@ -38,8 +39,8 @@ describe("Workload form Zod schema & draft sanitizer", () => {
   });
 
   it("enforces the 20-line cap and strips any accidental PII from localStorage drafts", () => {
-    const twentyOneLines = Array.from({ length: MAX_WORKLOAD_LINES + 1 }, (_, i) =>
-      createBlankDraftLine(i + 1),
+    const twentyOneLines = Array.from({ length: MAX_WORKLOAD_LINES + 1 }, () =>
+      createBlankDraftLine(),
     );
     const overLimit = validateDraftWorkload(twentyOneLines);
     expect(overLimit.valid).toBe(false);
@@ -65,5 +66,33 @@ describe("Workload form Zod schema & draft sanitizer", () => {
       expect(serialized).not.toContain("Secret Corp");
       expect(serialized).not.toContain("nested@example.com");
     }
+  });
+
+  it("rejects unknown keys on workloadLineSchema and refuses to coerce empty/null/boolean/array shares to 0", () => {
+    const validLine = { ...EXAMPLE_WORKLOAD_DRAFT.lines[0]! };
+
+    const extraKey = workloadLineSchema.safeParse({
+      ...validLine,
+      unexpectedField: "should-fail",
+    });
+    expect(extraKey.success).toBe(false);
+
+    for (const invalidShare of ["", "   ", null, false, []]) {
+      const prefixResult = workloadLineSchema.safeParse({
+        ...validLine,
+        repeatedPrefixShare: invalidShare,
+      });
+      expect(prefixResult.success).toBe(false);
+
+      const deferrableResult = workloadLineSchema.safeParse({
+        ...validLine,
+        deferrableShare: invalidShare,
+      });
+      expect(deferrableResult.success).toBe(false);
+    }
+
+    const firstId = createBlankDraftLine().id;
+    const secondId = createBlankDraftLine().id;
+    expect(firstId).not.toBe(secondId);
   });
 });
