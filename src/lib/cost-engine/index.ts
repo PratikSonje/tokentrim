@@ -191,6 +191,7 @@ function buildTopOptions(
   qualifyingModels: readonly ModelSpec[],
   currentModel: ModelSpec,
   recommendedModel: ModelSpec,
+  includeRecommended: boolean,
   requestsPerMonth: number,
   totalInputTokens: number,
   totalOutputTokens: number,
@@ -210,7 +211,22 @@ function buildTopOptions(
     return 0;
   });
 
-  return sorted.slice(0, 3).map((model) => {
+  let topModels = sorted.slice(0, 3);
+  if (
+    includeRecommended &&
+    !topModels.some((model) => model.id === recommendedModel.id)
+  ) {
+    topModels = [
+      recommendedModel,
+      ...sorted.filter((model) => model.id !== recommendedModel.id).slice(0, 2),
+    ].sort(
+      (a, b) =>
+        standardMonthlySpend(a, totalInputTokens, totalOutputTokens) -
+        standardMonthlySpend(b, totalInputTokens, totalOutputTokens),
+    );
+  }
+
+  return topModels.map((model) => {
     const stdSpend = standardMonthlySpend(model, totalInputTokens, totalOutputTokens);
     const { cachingSavings, batchSavings } = computeSegmentCachingAndBatch(
       model,
@@ -241,42 +257,76 @@ function buildTopOptions(
   });
 }
 
+function formatDiscountPhrase(
+  cachingSavings: number,
+  batchSavings: number,
+): string | null {
+  if (cachingSavings > 0 && batchSavings > 0) {
+    return "prompt caching and batch";
+  }
+  if (cachingSavings > 0) {
+    return "prompt caching";
+  }
+  if (batchSavings > 0) {
+    return "batch pricing";
+  }
+  return null;
+}
+
 function buildLineReason(params: {
+  taskType: TaskType;
   currentModel: ModelSpec;
   recommendedModel: ModelSpec;
   routingModel: ModelSpec | null;
   routingSplit: number;
+  isTaskQualified: boolean;
   qualityWarning: string | null;
-  selfServeSavings: number;
+  cachingSavings: number;
+  batchSavings: number;
   isCrossProvider: boolean;
 }): string {
   const {
+    taskType,
     currentModel,
     recommendedModel,
     routingModel,
     routingSplit,
+    isTaskQualified,
     qualityWarning,
-    selfServeSavings,
+    cachingSavings,
+    batchSavings,
     isCrossProvider,
   } = params;
 
   if (qualityWarning) {
-    return `${currentModel.displayName} is unqualified for this task, so no downgrade savings are claimed while retaining current-tier baseline pricing.`;
+    if (!isTaskQualified) {
+      return `${currentModel.displayName} is unqualified for ${taskType}, so no downgrade savings are claimed while retaining current-tier baseline pricing.`;
+    }
+    return `${currentModel.displayName} (${currentModel.catalogTier}) does not meet the "must stay frontier" quality requirement, so no downgrade savings are claimed.`;
   }
 
+  const discountPhrase = formatDiscountPhrase(cachingSavings, batchSavings);
+
   if (recommendedModel.id === currentModel.id && !routingModel) {
-    return selfServeSavings > 0
-      ? `Keeping ${currentModel.displayName} as the lowest-cost qualifying option while capturing caching and batch discounts.`
+    return discountPhrase
+      ? `Keeping ${currentModel.displayName} as the lowest-cost qualifying option while capturing ${discountPhrase} discounts.`
       : `${currentModel.displayName} is already the lowest-cost qualifying choice for this workload.`;
   }
 
   const crossNote = isCrossProvider ? " (cross-provider fallback)" : "";
   if (routingModel && routingSplit > 0) {
     const pct = Math.round(routingSplit * 100);
-    return `Move primary traffic to ${recommendedModel.displayName} and route ${pct}% of routine requests to ${routingModel.displayName}${crossNote} before applying caching and batch.`;
+    const afterClause = discountPhrase ? ` before applying ${discountPhrase}` : "";
+    if (recommendedModel.id === currentModel.id) {
+      return `Keep ${currentModel.displayName} for primary traffic and route ${pct}% of routine requests to ${routingModel.displayName}${crossNote}${afterClause}.`;
+    }
+    return `Move primary traffic to ${recommendedModel.displayName} and route ${pct}% of routine requests to ${routingModel.displayName}${crossNote}${afterClause}.`;
   }
 
-  return `Switch to ${recommendedModel.displayName}${crossNote} to cut token rates while meeting your quality requirement.`;
+  const discountClause = discountPhrase
+    ? ` and capture ${discountPhrase} discounts`
+    : "";
+  return `Switch to ${recommendedModel.displayName}${crossNote} to cut token rates${discountClause} while meeting your quality requirement.`;
 }
 
 function determineCtaTier(totalSavings: number): CtaTier {
@@ -308,38 +358,47 @@ export function calculateLineCost(
     totalOutputTokens,
   );
 
-  const isCurrentQualified = currentModel.taskTiers[input.taskType] !== undefined;
-  const qualityWarning = isCurrentQualified
-    ? null
-    : currentModel.disqualificationNotes?.[input.taskType] ??
-      `${currentModel.displayName} is not qualified for ${input.taskType} tasks.`;
+  const currentTaskTier = currentModel.taskTiers[input.taskType];
+  const isTaskQualified = currentTaskTier !== undefined;
+  const meetsRequestedQuality =
+    isTaskQualified &&
+    (input.qualityRequirement !== "must stay frontier" ||
+      currentTaskTier === "must stay frontier");
+
+  const qualityWarning = !isTaskQualified
+    ? currentModel.disqualificationNotes?.[input.taskType] ??
+      `${currentModel.displayName} is not qualified for ${input.taskType} tasks.`
+    : !meetsRequestedQuality
+      ? `${currentModel.displayName} (${currentModel.catalogTier}) does not meet the "must stay frontier" quality requirement.`
+      : null;
 
   const { qualifyingModels } = resolveTierWithEscalation(
     input.qualityRequirement,
     input.taskType,
   );
 
-  // Step 1: Model Downgrade
+  // Step 1: Model Downgrade (globally cheapest qualifying model in target tier; break exact ties on current provider)
   let recommendedModel = currentModel;
   let downgradeIsCrossProvider = false;
 
-  if (isCurrentQualified) {
-    const candidate = selectTargetWithProviderPreference(
+  if (meetsRequestedQuality) {
+    const candidateModel = pickCheapestCandidate(
       qualifyingModels,
-      currentModel.provider,
       totalInputTokens,
       totalOutputTokens,
+      currentModel.provider,
     );
-    if (candidate.model) {
+    if (candidateModel) {
       const candidateSpend = standardMonthlySpend(
-        candidate.model,
+        candidateModel,
         totalInputTokens,
         totalOutputTokens,
       );
       // Current-model cost guard: never upgrade cost
       if (candidateSpend < baselineSpend - 1e-12) {
-        recommendedModel = candidate.model;
-        downgradeIsCrossProvider = candidate.isCrossProvider;
+        recommendedModel = candidateModel;
+        downgradeIsCrossProvider =
+          candidateModel.provider !== currentModel.provider;
       }
     }
   }
@@ -357,7 +416,7 @@ export function calculateLineCost(
   let routingIsCrossProvider = false;
 
   if (
-    isCurrentQualified &&
+    meetsRequestedQuality &&
     input.qualityRequirement === "good enough is fine" &&
     recommendedModel.catalogTier !== "smallest"
   ) {
@@ -461,18 +520,22 @@ export function calculateLineCost(
     optimisedSpend,
     annualSavings: totalSavings * 12,
     reason: buildLineReason({
+      taskType: input.taskType,
       currentModel,
       recommendedModel,
       routingModel,
       routingSplit,
+      isTaskQualified,
       qualityWarning,
-      selfServeSavings,
+      cachingSavings,
+      batchSavings,
       isCrossProvider,
     }),
     topOptions: buildTopOptions(
       qualifyingModels,
       currentModel,
       recommendedModel,
+      meetsRequestedQuality,
       requestsPerMonth,
       totalInputTokens,
       totalOutputTokens,
