@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (12 Tests Across 3 Files)
+## Test Inventory (15 Tests Across 4 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -46,3 +46,11 @@ npm test
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `exposes the canonical product and company identity` | Verifies canonical `TokenTrim` and `Meterline` identity constants. |
+
+### 4. `src/lib/workload-schema.test.ts` (3 Tests — Workload Form Zod Schema & Draft Sanitization)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `validates the example multi-line workload cleanly` | Asserts all 7 fields on the 3-line example workload pass `validateDraftWorkload`. |
+| 2 | `reports inline field errors for invalid counts, percentages, and unknown model IDs` | Asserts per-field inline errors for unknown `modelId`, `0` monthly requests, empty token fields, and out-of-range `0–100%` shares. |
+| 3 | `enforces the 20-line cap and strips any accidental PII from localStorage drafts` | Confirms `MAX_WORKLOAD_LINES = 20` enforcement and verifies `workloadDraftSchema` strips unexpected/PII properties while requiring `schemaVersion: 1`. |

@@ -1,17 +1,23 @@
+import { WorkloadForm } from "@/components/WorkloadForm";
+
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center px-6 py-16">
-      <p className="text-sm font-medium uppercase tracking-wider text-emerald-400">
-        TokenTrim by Meterline
-      </p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-        Cut your LLM bill with verifiable math.
-      </h1>
-      <p className="mt-4 max-w-2xl text-base text-slate-300">
-        Day 1 scaffold active. Model catalog, deterministic cost engine,
-        plain-English intake, and shareable reports are being built across Days
-        1–5.
-      </p>
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+      <header className="mb-8 space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+          TokenTrim by Meterline
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Audit your LLM workload across 5 deterministic savings levers.
+        </h1>
+        <p className="max-w-2xl text-sm text-slate-300 sm:text-base">
+          Enter one or more Workload Lines below across 23 verified models from 6
+          providers. All calculations run deterministically in sequential
+          waterfall order with zero double-counting.
+        </p>
+      </header>
+
+      <WorkloadForm />
     </main>
   );
 }
