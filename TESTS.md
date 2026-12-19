@@ -18,13 +18,13 @@ npm test
 
 ---
 
-## Test Inventory (31 Tests Across 8 Files)
+## Test Inventory (34 Tests Across 9 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
-| 1 | `applies the 5-lever sequential waterfall without double-counting and separates self-serve vs Meterline totals` | Verifies exact sequential math (`Model Downgrade → Routing → Prompt Caching → Batch Pricing → Meterline 20%`) on a `gpt-6.3-astra` chat workload under `good enough is fine`, asserting `Baseline Spend - Σ(Lever Savings) = Optimised Spend`, separate `selfServeSavings` / `selfServeOptimisedSpend` vs `meterlineCommitted`, `> $1,000/mo` `meterline-call` CTA tier, and `routerOverheadDisclosure`. |
+| 1 | `applies the 5-lever sequential waterfall without double-counting and separates self-serve vs Meterline totals` | Verifies exact sequential math (`Model Downgrade → Routing → Prompt Caching → Batch Pricing → Meterline 20%`) on a `gpt-6.3-astra` chat workload under `good enough is fine`, asserting `Baseline Spend - Σ(Lever Savings) = Optimised Spend`, separate `selfServeSavings` / `selfServeOptimisedSpend` vs `meterlineCommitted`, `> $1,000/mo` `meterline-call` CTA tier, `routerOverheadDisclosure`, and `(cross-provider)` placement on the downgrade model in `reason`. |
 | 2 | `sets routing to $0 for must stay frontier and stacks Anthropic batch with prompt caching` | Confirms `must stay frontier` produces `0%` routing (`$0` routing savings, `routerOverheadDisclosure: null`) and verifies Anthropic's `batchStacksWithCache: true` applies the 50% Batch discount on top of post-caching spend on `claude-opus-5-5`. |
 | 3 | `enforces supportsBatch: false on DeepSeek and Together AI text models and respects batchStacksWithCache: false on Mistral` | Verifies `$0` Batch savings on `deepseek-v4-pro` and `zai-org/GLM-5.3-Flash` (`supportsBatch: false`), verifies `mistral-large-4-0` (`batchStacksWithCache: false`) does not stack Batch onto already-cached prefix tokens, and verifies cross-provider routing fallback (`routingIsCrossProvider: true`, `hasCrossProviderRecommendations: true`) when `deepseek-flash` routes `classification/extraction` (50% split). |
 | 4 | `never picks an unqualified model for code generation or agentic/multi-step under cheapest that works and escalates deterministically` | Proves `cheapest that works` never selects disqualified smallest models (`ministral-3-3b-25-12`, `Qwen/Qwen3.5-9B`) for `code generation`, enforces `0%` routing, deterministically escalates `smallest → mid-tier` (`gpt-6.1-terra`) for `agentic/multi-step` where zero smallest models qualify, and excludes disqualified models from `topOptions`. |
@@ -90,3 +90,11 @@ npm test
 | 1 | `provides a non-empty sample description within the 2,000-character cap` | Verifies `SAMPLE_INTAKE_DESCRIPTION` fits within `INTAKE_MAX_INPUT_CHARS = 2000`. |
 | 2 | `maps extracted workload lines to DraftWorkloadLine[] and tracks inferred fields per line` | Verifies `extractedLinesToDraftLines` produces stringified `DraftWorkloadLine` entries and per-line `inferredFields` without persisting raw prompts. |
 | 3 | `handles 200 success and all fallback HTTP statuses (400, 422, 429 with Retry-After, 502, 503, 504) plus network errors` | Verifies `submitPlainEnglishIntake` parses `200` payloads and returns calm manual-form fallback guidance across `400`, `422`, `429` (including `Retry-After`), `502`, `503`, `504`, and network errors. |
+
+### 9. `src/components/results/results-helpers.test.ts` (3 Tests — Results Formatting, Waterfall & CTA Helpers)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `builds a sequential 7-step waterfall without double-counting and handles $0 baseline safely` | Verifies the 7-step sequential waterfall (`Baseline → 5 Levers → Optimised Spend`), remaining-spend invariants, and `$0` baseline safety. |
+| 2 | `flags qualifying upgrade alternatives when current model fails quality bar and none of topOptions isRecommended` | Verifies `hasQualifyingUpgradeAlternativesOnly` flags unqualified-model cases (e.g. `gpt-6-luna` under `must stay frontier`) and returns `false` when a recommendation exists. |
+| 3 | `detects caching disclosure eligibility (including top-option caching like deepseek-flash) and formats CTA bands` | Verifies `shouldShowCachingAssumption` triggers when `topOptions` apply caching (e.g. `deepseek-flash`), checks `formatUsd`, and verifies all 3 `ctaTier` shell copy bands. |

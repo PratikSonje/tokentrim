@@ -1,0 +1,141 @@
+import { PRICING_CHECKED_DATE } from "@/data/models";
+import {
+  CACHE_PREFIX_HIT_RATE,
+  METERLINE_COMMITTED_DISCOUNT,
+  type WorkloadCostResult,
+} from "@/lib/cost-engine";
+import { LeverWaterfall } from "./LeverWaterfall";
+import { LineBreakdownSection } from "./LineBreakdownSection";
+import { ResultsCtaShell } from "./ResultsCtaShell";
+import { formatUsd, shouldShowCachingAssumption } from "./results-helpers";
+
+export function ResultsDashboard({
+  result,
+  hasPrefixInput,
+}: {
+  result: WorkloadCostResult;
+  hasPrefixInput: boolean;
+}) {
+  const showCachingDisclosure = shouldShowCachingAssumption(
+    result,
+    hasPrefixInput,
+  );
+  const cacheHitPct = Math.round(CACHE_PREFIX_HIT_RATE * 100);
+  const cacheWritePct = 100 - cacheHitPct;
+  const meterlineDiscountPct = Math.round(METERLINE_COMMITTED_DISCOUNT * 100);
+
+  return (
+    <section
+      aria-label="Deterministic cost optimization results"
+      className="space-y-6"
+    >
+      {/* Headline KPIs: Baseline, Self-serve API Savings, and + Meterline 20% clearly separated */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Baseline Monthly Spend
+          </p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">
+            {formatUsd(result.baselineSpend)}
+            <span className="text-base font-normal text-slate-400">/mo</span>
+          </p>
+          <p className="mt-1 text-xs text-slate-400 tabular-nums">
+            {formatUsd(result.baselineSpend * 12)}/yr at current published list
+            rates
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-5 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
+            Self-Serve API Savings (Levers 1–4)
+          </p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-emerald-300 tabular-nums">
+            {formatUsd(result.selfServeSavings)}
+            <span className="text-base font-normal text-emerald-200/80">
+              /mo
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-slate-300 tabular-nums">
+            Optimised self-serve spend:{" "}
+            <span className="font-semibold text-white">
+              {formatUsd(result.selfServeOptimisedSpend)}/mo
+            </span>{" "}
+            · {formatUsd(result.selfServeAnnualSavings)}/yr saved
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-cyan-500/40 bg-cyan-950/25 p-5 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wider text-cyan-300">
+            + Meterline {meterlineDiscountPct}% Committed Capacity
+          </p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-cyan-300 tabular-nums">
+            {formatUsd(result.optimisedSpend)}
+            <span className="text-base font-normal text-cyan-200/80">/mo</span>
+          </p>
+          <p className="mt-1 text-xs text-slate-200 tabular-nums">
+            Total savings:{" "}
+            <span className="font-semibold text-white">
+              {formatUsd(result.totalSavings)}/mo
+            </span>{" "}
+            ({formatUsd(result.annualSavings)}/yr) · +
+            {formatUsd(result.meterlineSavings)}/mo Meterline
+          </p>
+        </div>
+      </div>
+
+      <LeverWaterfall result={result} />
+
+      <LineBreakdownSection lines={result.lines} />
+
+      {/* Honest Disclosures & Audit Assumptions */}
+      <section
+        aria-label="Methodology and pricing disclosures"
+        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-xs text-slate-300"
+      >
+        <h2 className="text-sm font-semibold text-white">
+          Audit Assumptions & Honest Disclosures
+        </h2>
+        <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-slate-300">
+          <li>
+            All token prices and cache/batch rules are 100% deterministic from
+            verified provider docs checked on{" "}
+            <span className="font-medium text-white">
+              {PRICING_CHECKED_DATE}
+            </span>
+            .
+          </li>
+          {showCachingDisclosure && (
+            <li>
+              Prompt caching assumes a steady-state{" "}
+              <span className="font-medium text-white">
+                {cacheHitPct}% cache-hit / {cacheWritePct}% cache-write
+              </span>{" "}
+              ratio on repeated prefix tokens when monthly requests ≥ 2, using
+              each provider&apos;s published write multiplier and read rate (0%
+              where caching is unsupported).
+            </li>
+          )}
+          {result.routerOverheadDisclosure && (
+            <li>{result.routerOverheadDisclosure}</li>
+          )}
+          {result.hasCrossProviderRecommendations && (
+            <li>
+              Cross-provider recommendations are flagged above so you can weigh
+              SDK/contract switching costs against token savings.
+            </li>
+          )}
+          <li>
+            Meterline Committed Capacity models a flat{" "}
+            <span className="font-medium text-white">
+              {meterlineDiscountPct}% off list price
+            </span>{" "}
+            applied after self-serve optimizations and is displayed separately
+            from self-serve API savings.
+          </li>
+        </ul>
+      </section>
+
+      <ResultsCtaShell result={result} />
+    </section>
+  );
+}

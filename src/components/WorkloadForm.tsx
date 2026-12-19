@@ -22,6 +22,8 @@ import {
   INTAKE_MAX_INPUT_CHARS,
   type InferableWorkloadField,
 } from "@/lib/intake/types";
+import { ResultsDashboard } from "@/components/results/ResultsDashboard";
+import { formatPer1MUsd } from "@/components/results/results-helpers";
 import {
   getWorkloadDraftServerSnapshot,
   getWorkloadDraftSnapshot,
@@ -43,24 +45,6 @@ const PROVIDER_OPTIONS: ReadonlyArray<{ id: ProviderId; label: string }> =
   Array.from(
     new Map(MODELS.map((model) => [model.provider, model.providerLabel])).entries(),
   ).map(([id, label]) => ({ id, label }));
-
-function formatUsd(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: amount > 0 && amount < 10 ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
-function formatPer1MUsd(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  }).format(amount);
-}
 
 function hasAnyLineErrors(errors: Record<string, LineFieldErrors>): boolean {
   return Object.values(errors).some(
@@ -106,9 +90,10 @@ export function WorkloadForm() {
     {},
   );
   const [formError, setFormError] = useState<string | null>(null);
-  const [previewResult, setPreviewResult] = useState<WorkloadCostResult | null>(
-    null,
-  );
+  const [analysisResult, setAnalysisResult] = useState<{
+    result: WorkloadCostResult;
+    hasPrefixInput: boolean;
+  } | null>(null);
 
   const lines = draft.lines;
 
@@ -165,7 +150,7 @@ export function WorkloadForm() {
       line.id === lineId ? { ...line, [field]: value } : line,
     );
     updateLines(nextLines);
-    setPreviewResult(null);
+    setAnalysisResult(null);
     if (field !== "id") {
       clearInferredField(lineId, field as InferableWorkloadField);
     }
@@ -183,7 +168,7 @@ export function WorkloadForm() {
   function handleAddLine(): void {
     if (lines.length >= MAX_WORKLOAD_LINES) return;
     updateLines([...lines, createBlankDraftLine()]);
-    setPreviewResult(null);
+    setAnalysisResult(null);
     if (!hasAnyLineErrors(lineErrors)) {
       setFormError(null);
     }
@@ -204,7 +189,7 @@ export function WorkloadForm() {
     if (!hasAnyLineErrors(nextErrors)) {
       setFormError(null);
     }
-    setPreviewResult(null);
+    setAnalysisResult(null);
   }
 
   function handleLoadExample(): void {
@@ -214,7 +199,7 @@ export function WorkloadForm() {
     setIntakeError(null);
     setLineErrors({});
     setFormError(null);
-    setPreviewResult(null);
+    setAnalysisResult(null);
   }
 
   function handleClear(): void {
@@ -224,7 +209,7 @@ export function WorkloadForm() {
     setIntakeError(null);
     setLineErrors({});
     setFormError(null);
-    setPreviewResult(null);
+    setAnalysisResult(null);
   }
 
   async function handleIntakeSubmit(
@@ -238,6 +223,7 @@ export function WorkloadForm() {
 
     setIsParsingIntake(true);
     setIntakeError(null);
+    setAnalysisResult(null);
 
     const result = await submitPlainEnglishIntake(intakeText);
     setIsParsingIntake(false);
@@ -261,7 +247,7 @@ export function WorkloadForm() {
     });
     setLineErrors({});
     setFormError(null);
-    setPreviewResult(null);
+    setAnalysisResult(null);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -270,14 +256,17 @@ export function WorkloadForm() {
     if (!validation.valid) {
       setLineErrors(validation.lineErrors);
       setFormError(validation.formError);
-      setPreviewResult(null);
+      setAnalysisResult(null);
       return;
     }
 
     setLineErrors({});
     setFormError(null);
     const result = calculateWorkloadCost(validation.lines);
-    setPreviewResult(result);
+    const hasPrefixInput = validation.lines.some(
+      (line) => line.repeatedPrefixShare > 0 && line.requestsPerMonth >= 2,
+    );
+    setAnalysisResult({ result, hasPrefixInput });
   }
 
   const intakeCharCount = intakeText.length;
@@ -540,7 +529,8 @@ export function WorkloadForm() {
                       htmlFor={`${line.id}-model`}
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Current model ({MODELS.length} verified models)
+                      Current model ({providerModels.length} verified{" "}
+                      {selectedModel.providerLabel} models)
                       <InferredBadge active={inferredSet.has("modelId")} />
                     </label>
                     <select
@@ -724,7 +714,10 @@ export function WorkloadForm() {
                       </p>
                     )}
                   </div>
+                </div>
 
+                {/* Fields 4–7 in a balanced 2-column grid so Quality Requirement fits cleanly and Field 7 is not orphaned */}
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {/* Field 4: Task type */}
                   <div>
                     <label
@@ -929,124 +922,11 @@ export function WorkloadForm() {
         </div>
       </form>
 
-      {previewResult && (
-        <section
-          aria-label="Temporary Day 2 calculation preview"
-          className="space-y-4 rounded-2xl border border-emerald-500/30 bg-slate-900/80 p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Day 2 Calculation Preview
-              </p>
-              <p className="text-xs text-slate-400">
-                Temporary verification table — full Results dashboard, lever
-                chart, and lead/share flows arrive in Days 3–4.
-              </p>
-            </div>
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300">
-              CTA band: {previewResult.ctaTier}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-              <p className="text-xs text-slate-400">Baseline Spend</p>
-              <p className="mt-1 text-2xl font-semibold text-white">
-                {formatUsd(previewResult.baselineSpend)}/mo
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-              <p className="text-xs text-slate-400">Self-serve API Savings</p>
-              <p className="mt-1 text-2xl font-semibold text-emerald-300">
-                {formatUsd(previewResult.selfServeSavings)}/mo
-              </p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Remaining: {formatUsd(previewResult.selfServeOptimisedSpend)}/mo
-              </p>
-            </div>
-            <div className="rounded-xl border border-emerald-500/30 bg-slate-950 p-4">
-              <p className="text-xs text-slate-400">
-                + Meterline 20% Optimised
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-emerald-400">
-                {formatUsd(previewResult.optimisedSpend)}/mo
-              </p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Total saved: {formatUsd(previewResult.totalSavings)}/mo (
-                {formatUsd(previewResult.annualSavings)}/yr)
-              </p>
-            </div>
-          </div>
-
-          {previewResult.routerOverheadDisclosure && (
-            <p className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
-              {previewResult.routerOverheadDisclosure}
-            </p>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs text-slate-300">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3 font-medium">Line</th>
-                  <th className="py-2 pr-3 font-medium">Model Path</th>
-                  <th className="py-2 pr-3 font-medium">Baseline</th>
-                  <th className="py-2 pr-3 font-medium">Self-serve</th>
-                  <th className="py-2 pr-3 font-medium">Optimised</th>
-                  <th className="py-2 font-medium">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {previewResult.lines.map((line) => (
-                  <tr key={line.id}>
-                    <td className="py-2.5 pr-3 font-medium text-white">
-                      {line.label}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {line.currentModel.displayName} →{" "}
-                      {line.recommendedModel.displayName}
-                      {line.routingModel
-                        ? ` (+ ${Math.round(line.routingSplit * 100)}% → ${line.routingModel.displayName})`
-                        : ""}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {formatUsd(line.baselineSpend)}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {formatUsd(line.selfServeOptimisedSpend)}
-                    </td>
-                    <td className="py-2.5 pr-3 font-medium text-emerald-400">
-                      {formatUsd(line.optimisedSpend)}
-                    </td>
-                    <td className="py-2.5">
-                      <span>{line.reason}</span>
-                      {line.isCrossProvider && (
-                        <span className="ml-2 inline-block rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] text-amber-300">
-                          Cross-provider
-                        </span>
-                      )}
-                      {line.qualityWarning && (
-                        <span className="ml-2 inline-block rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] text-rose-300">
-                          {line.qualityWarning}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <details className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-            <summary className="cursor-pointer text-xs font-medium text-slate-300">
-              Inspect raw deterministic engine JSON
-            </summary>
-            <pre className="mt-3 max-h-80 overflow-auto text-[11px] text-slate-300">
-              {JSON.stringify(previewResult, null, 2)}
-            </pre>
-          </details>
-        </section>
+      {analysisResult && (
+        <ResultsDashboard
+          result={analysisResult.result}
+          hasPrefixInput={analysisResult.hasPrefixInput}
+        />
       )}
     </div>
   );
