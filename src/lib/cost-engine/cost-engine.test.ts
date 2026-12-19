@@ -45,6 +45,8 @@ describe("Deterministic 5-lever cost engine", () => {
     expect(result.ctaTier).toBe("meterline-call");
     expect(result.usesRouting).toBe(true);
     expect(result.routerOverheadDisclosure).toMatch(/rule\/metadata/i);
+    expect(result.lines[0]!.reason).toMatch(/Ministral 3 \(14B\) \(cross-provider\)/);
+    expect(result.lines[0]!.reason).not.toMatch(/Ministral 3 \(3B\) \(cross-provider/);
   });
 
   it("sets routing to $0 for must stay frontier (global downgrade) and stacks Anthropic batch with prompt caching", () => {

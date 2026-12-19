@@ -283,7 +283,8 @@ function buildLineReason(params: {
   qualityWarning: string | null;
   cachingSavings: number;
   batchSavings: number;
-  isCrossProvider: boolean;
+  downgradeIsCrossProvider: boolean;
+  routingIsCrossProvider: boolean;
 }): string {
   const {
     taskType,
@@ -295,7 +296,8 @@ function buildLineReason(params: {
     qualityWarning,
     cachingSavings,
     batchSavings,
-    isCrossProvider,
+    downgradeIsCrossProvider,
+    routingIsCrossProvider,
   } = params;
 
   if (qualityWarning) {
@@ -313,20 +315,23 @@ function buildLineReason(params: {
       : `${currentModel.displayName} is already the lowest-cost qualifying choice for this workload.`;
   }
 
-  const crossNote = isCrossProvider ? " (cross-provider fallback)" : "";
+  const downgradeCrossNote = downgradeIsCrossProvider ? " (cross-provider)" : "";
+  const routingCrossNote = routingIsCrossProvider
+    ? " (cross-provider fallback)"
+    : "";
   if (routingModel && routingSplit > 0) {
     const pct = Math.round(routingSplit * 100);
     const afterClause = discountPhrase ? ` before applying ${discountPhrase}` : "";
     if (recommendedModel.id === currentModel.id) {
-      return `Keep ${currentModel.displayName} for primary traffic and route ${pct}% of routine requests to ${routingModel.displayName}${crossNote}${afterClause}.`;
+      return `Keep ${currentModel.displayName} for primary traffic and route ${pct}% of routine requests to ${routingModel.displayName}${routingCrossNote}${afterClause}.`;
     }
-    return `Move primary traffic to ${recommendedModel.displayName} and route ${pct}% of routine requests to ${routingModel.displayName}${crossNote}${afterClause}.`;
+    return `Move primary traffic to ${recommendedModel.displayName}${downgradeCrossNote} and route ${pct}% of routine requests to ${routingModel.displayName}${routingCrossNote}${afterClause}.`;
   }
 
   const discountClause = discountPhrase
     ? ` and capture ${discountPhrase} discounts`
     : "";
-  return `Switch to ${recommendedModel.displayName}${crossNote} to cut token rates${discountClause} while meeting your quality requirement.`;
+  return `Switch to ${recommendedModel.displayName}${downgradeCrossNote} to cut token rates${discountClause} while meeting your quality requirement.`;
 }
 
 function determineCtaTier(totalSavings: number): CtaTier {
@@ -529,7 +534,8 @@ export function calculateLineCost(
       qualityWarning,
       cachingSavings,
       batchSavings,
-      isCrossProvider,
+      downgradeIsCrossProvider,
+      routingIsCrossProvider,
     }),
     topOptions: buildTopOptions(
       qualifyingModels,
