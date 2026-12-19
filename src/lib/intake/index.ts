@@ -65,8 +65,16 @@ const geminiLineOutputSchema = z.strictObject({
 });
 
 const geminiEnvelopeSchema = z.strictObject({
-  lines: z.array(geminiLineOutputSchema).min(1).max(MAX_WORKLOAD_LINES),
+  rejected: z.boolean().optional().default(false),
+  lines: z.array(geminiLineOutputSchema).max(MAX_WORKLOAD_LINES),
 });
+
+function hasAllFieldsInferred(
+  inferredFields: readonly InferableWorkloadField[],
+): boolean {
+  const uniqueInferred = new Set(inferredFields);
+  return INFERABLE_WORKLOAD_FIELDS.every((field) => uniqueInferred.has(field));
+}
 
 export interface ProcessIntakeInput {
   body: unknown;
@@ -245,6 +253,16 @@ export async function processWorkloadIntake(
     };
   }
 
+  if (envelopeResult.data.rejected || envelopeResult.data.lines.length === 0) {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      code: "INVALID_AI_OUTPUT",
+      message:
+        "Could not extract a valid LLM workload from that description. Your draft lines are unchanged—please use the manual workload form below.",
+    };
+  }
+
   const validatedLines: ExtractedWorkloadLine[] = [];
   for (const line of envelopeResult.data.lines) {
     const { inferredFields, ...workloadFields } = line;
@@ -265,6 +283,16 @@ export async function processWorkloadIntake(
       ...strictLine.data,
       inferredFields,
     });
+  }
+
+  if (validatedLines.every((line) => hasAllFieldsInferred(line.inferredFields))) {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      code: "INVALID_AI_OUTPUT",
+      message:
+        "Could not ground any workload fields in your description. Your draft lines are unchanged—please use the manual workload form below.",
+    };
   }
 
   return {

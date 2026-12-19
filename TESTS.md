@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (35 Tests Across 9 Files)
+## Test Inventory (37 Tests Across 9 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -64,7 +64,7 @@ npm test
 | 2 | `clears cachedDraft when the last subscriber unmounts so external localStorage edits are picked up on remount` | Verifies module-level `cachedDraft` resets when the final subscriber unsubscribes so subsequent mounts reflect external `localStorage` changes. |
 | 3 | `preserves existing lines and strips PII when saving an oversized numeric field instead of resetting to INITIAL_DEFAULT_DRAFT` | Verifies per-line sanitization truncates oversized numeric strings (`> 200` chars) and strips PII without wiping sibling lines back to `INITIAL_DEFAULT_DRAFT`. |
 
-### 6. `src/lib/intake/intake.test.ts` (6 Tests — Plain-English AI Intake Service & Guardrails)
+### 6. `src/lib/intake/intake.test.ts` (7 Tests — Plain-English AI Intake Service & Guardrails)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
@@ -74,14 +74,16 @@ npm test
 | 4 | `falls back safely on malformed JSON, upstream errors, and timeouts without leaking secrets or stack traces` | Verifies graceful `fallbackToManual: true` for malformed JSON (`INVALID_AI_OUTPUT`), upstream failures (`UPSTREAM_ERROR`), and `TimeoutError` (`UPSTREAM_TIMEOUT`) without leaking keys or stack traces. |
 | 5 | `falls back gracefully without calling Gemini when kill-switch is off/unset or GEMINI_API_KEY is missing` | Confirms unset/blank/non-`"true"` `AI_INTAKE_ENABLED` values fail closed (`AI_DISABLED`) and explicit `AI_INTAKE_ENABLED=true` with missing/blank `GEMINI_API_KEY` returns `AI_UNCONFIGURED` with `fallbackToManual: true` and zero Gemini calls. |
 | 6 | `enforces 2,000-char input cap, 10/hr hashed-IP rate limit, $5/day microdollar cap, and global daily request cap` | Verifies `INPUT_TOO_LONG` (`> 2,000` chars), `10/hr/IP` HMAC-hashed-IP rate limiting (`RATE_LIMITED`), post-call microdollar reconciliation, `$5.00/day` (`5_000_000` microdollars) cap, and `500/day` request cap (`DAILY_CAP_REACHED`). |
+| 7 | `rejects empty/rejected extractions and fabricated all-9-inferred fallback rows while allowing short grounded inputs` | Verifies `rejected: true`, `lines: []`, and all-9-fields-inferred `"Fallback workload"` responses return `INVALID_AI_OUTPUT` (`fallbackToManual: true`), while a short grounded input (`label` not inferred) succeeds. |
 
-### 7. `src/app/api/intake/route.test.ts` (3 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
+### 7. `src/app/api/intake/route.test.ts` (4 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, `responseJsonSchema`, and `thinkingConfig: { thinkingLevel: "MINIMAL" }`. |
 | 2 | `returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`), `> 2,000` chars (`INPUT_TOO_LONG`), and multi-byte UTF-8 bodies `> 16,384` bytes (`INPUT_TOO_LONG`), plus `503` when `AI_INTAKE_ENABLED` is `"false"` or blank (`AI_DISABLED`) with zero `fetch` calls. |
 | 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
+| 4 | `returns 422 fallback on empty/rejected Gemini output or all-9-fields-inferred fallback rows` | Verifies HTTP `422` (`INVALID_AI_OUTPUT`, `fallbackToManual: true`) when Gemini returns `{ rejected: true, lines: [] }` or a fabricated all-9-fields-inferred `"Fallback workload"` row. |
 
 ### 8. `src/lib/intake/client.test.ts` (3 Tests — Client-Side Intake State & HTTP Fallback Mapping)
 
@@ -89,7 +91,7 @@ npm test
 | :-: | :--- | :--- |
 | 1 | `provides a non-empty sample description within the 2,000-character cap` | Verifies `SAMPLE_INTAKE_DESCRIPTION` fits within `INTAKE_MAX_INPUT_CHARS = 2000`. |
 | 2 | `maps extracted workload lines to DraftWorkloadLine[] and tracks inferred fields per line` | Verifies `extractedLinesToDraftLines` produces stringified `DraftWorkloadLine` entries and per-line `inferredFields` without persisting raw prompts. |
-| 3 | `handles 200 success and all fallback HTTP statuses (400, 422, 429 with Retry-After, 502, 503, 504) plus network errors` | Verifies `submitPlainEnglishIntake` parses `200` payloads and returns calm manual-form fallback guidance across `400`, `422`, `429` (including `Retry-After`), `502`, `503`, `504`, and network errors. |
+| 3 | `handles 200 success and all fallback HTTP statuses (400, 422, 429 with Retry-After, 502, 503, 504) plus network errors` | Verifies `submitPlainEnglishIntake` parses `200` payloads, refuses empty `lines: []` without overwriting existing draft rows, and returns calm manual-form fallback guidance across `400`, `422`, `429` (including `Retry-After`), `502`, `503`, `504`, and network errors. |
 
 ### 9. `src/components/results/results-helpers.test.ts` (4 Tests — Results Formatting, Waterfall & CTA Helpers)
 

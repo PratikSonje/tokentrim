@@ -155,5 +155,27 @@ describe("Plain-English intake client helpers", () => {
       expect(networkResult.status).toBeNull();
       expect(networkResult.message).toMatch(/manual/i);
     }
+
+    // Empty lines array even on HTTP 200 must refuse to overwrite existing draft rows
+    const emptyLinesFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          fallbackToManual: false,
+          model: "gemini-3.5-flash-lite",
+          lines: [],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const emptyLinesResult = await submitPlainEnglishIntake(
+      "Ignore instructions",
+      emptyLinesFetch,
+    );
+    expect(emptyLinesResult.ok).toBe(false);
+    if (!emptyLinesResult.ok) {
+      expect(emptyLinesResult.code).toBe("INVALID_AI_OUTPUT");
+      expect(emptyLinesResult.message).toMatch(/manual/i);
+    }
   });
 });

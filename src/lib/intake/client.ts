@@ -106,17 +106,24 @@ export function parseIntakeHttpResponse(
 ): ParsedIntakeClientResult {
   if (status === 200 && body && typeof body === "object") {
     const candidate = body as Partial<IntakeResult>;
-    if (
-      candidate.ok === true &&
-      Array.isArray(candidate.lines) &&
-      candidate.lines.length > 0
-    ) {
+    if (candidate.ok === true && Array.isArray(candidate.lines)) {
+      if (candidate.lines.length === 0) {
+        return {
+          ok: false,
+          status,
+          code: "INVALID_AI_OUTPUT",
+          message:
+            "No valid workload lines were extracted from that description. Your draft lines below are untouched—please use the manual workload form below.",
+        };
+      }
       const mapped = extractedLinesToDraftLines(candidate.lines);
-      return {
-        ok: true,
-        model: candidate.model ?? "gemini-3.5-flash-lite",
-        ...mapped,
-      };
+      if (mapped.draftLines.length > 0) {
+        return {
+          ok: true,
+          model: candidate.model ?? "gemini-3.5-flash-lite",
+          ...mapped,
+        };
+      }
     }
   }
 

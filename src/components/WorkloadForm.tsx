@@ -227,9 +227,13 @@ export function WorkloadForm() {
     const result = await submitPlainEnglishIntake(intakeText);
     setIsParsingIntake(false);
 
-    if (!result.ok) {
+    if (!result.ok || result.draftLines.length === 0) {
       setIntakeNotice(null);
-      setIntakeError(result.message);
+      setIntakeError(
+        !result.ok
+          ? result.message
+          : "No valid workload lines were extracted. Your draft lines below are untouched—please use the manual workload form below.",
+      );
       return;
     }
 

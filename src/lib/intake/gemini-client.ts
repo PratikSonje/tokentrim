@@ -14,8 +14,9 @@ const GEMINI_API_BASE =
 const GEMINI_WORKLOAD_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["lines"],
+  required: ["rejected", "lines"],
   properties: {
+    rejected: { type: "boolean" },
     lines: {
       type: "array",
       items: {
