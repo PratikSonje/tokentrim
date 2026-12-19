@@ -79,7 +79,7 @@ npm test
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
-| 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, and `thinkingBudget: 0`. |
+| 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, `responseJsonSchema`, and `thinkingConfig: { thinkingLevel: "MINIMAL" }`. |
 | 2 | `returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`), `> 2,000` chars (`INPUT_TOO_LONG`), and multi-byte UTF-8 bodies `> 16,384` bytes (`INPUT_TOO_LONG`), plus `503` when `AI_INTAKE_ENABLED` is `"false"` or blank (`AI_DISABLED`) with zero `fetch` calls. |
 | 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
 

@@ -88,7 +88,8 @@ describe("POST /api/intake route handler", () => {
 
     const sentBody = JSON.parse(String(init?.body));
     expect(sentBody.generationConfig.responseMimeType).toBe("application/json");
-    expect(sentBody.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(sentBody.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "MINIMAL" });
+    expect(sentBody.generationConfig.responseJsonSchema).toBeDefined();
   });
 
   it("returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank", async () => {

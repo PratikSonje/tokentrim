@@ -1,5 +1,4 @@
 import { MODELS, QUALITY_REQUIREMENTS, TASK_TYPES } from "@/data/models";
-import { MAX_WORKLOAD_LINES } from "@/lib/workload-schema";
 import {
   INFERABLE_WORKLOAD_FIELDS,
   type GeminiGenerationRequest,
@@ -10,6 +9,8 @@ import {
 const GEMINI_API_BASE =
   "https://generativelanguage.googleapis.com/v1beta/models";
 
+// Keep array-length, string-length, and numeric bounds in server-side Zod schemas
+// rather than the Gemini grammar so constrained decoding stays within state limits.
 const GEMINI_WORKLOAD_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -17,8 +18,6 @@ const GEMINI_WORKLOAD_JSON_SCHEMA = {
   properties: {
     lines: {
       type: "array",
-      minItems: 1,
-      maxItems: MAX_WORKLOAD_LINES,
       items: {
         type: "object",
         additionalProperties: false,
@@ -35,19 +34,18 @@ const GEMINI_WORKLOAD_JSON_SCHEMA = {
           "inferredFields",
         ],
         properties: {
-          label: { type: "string", maxLength: 80 },
+          label: { type: "string" },
           modelId: { type: "string", enum: MODELS.map((m) => m.id) },
-          requestsPerMonth: { type: "integer", minimum: 1, maximum: 1_000_000_000 },
-          avgInputTokens: { type: "integer", minimum: 1, maximum: 2_000_000 },
-          avgOutputTokens: { type: "integer", minimum: 1, maximum: 1_000_000 },
+          requestsPerMonth: { type: "integer" },
+          avgInputTokens: { type: "integer" },
+          avgOutputTokens: { type: "integer" },
           taskType: { type: "string", enum: [...TASK_TYPES] },
           qualityRequirement: { type: "string", enum: [...QUALITY_REQUIREMENTS] },
-          repeatedPrefixShare: { type: "number", minimum: 0, maximum: 100 },
-          deferrableShare: { type: "number", minimum: 0, maximum: 100 },
+          repeatedPrefixShare: { type: "number" },
+          deferrableShare: { type: "number" },
           inferredFields: {
             type: "array",
             items: { type: "string", enum: [...INFERABLE_WORKLOAD_FIELDS] },
-            maxItems: INFERABLE_WORKLOAD_FIELDS.length,
           },
         },
       },
@@ -99,7 +97,7 @@ export function createGeminiIntakeClient(apiKey: string): GeminiIntakeClient {
             responseMimeType: "application/json",
             responseJsonSchema: GEMINI_WORKLOAD_JSON_SCHEMA,
             thinkingConfig: {
-              thinkingBudget: 0,
+              thinkingLevel: "MINIMAL",
             },
           },
         }),

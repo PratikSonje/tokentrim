@@ -11,7 +11,7 @@ Plain-English intake is the **only** AI-powered feature in TokenTrim. Its sole r
 - **Generation settings (`src/lib/intake/gemini-client.ts`, `src/lib/intake/types.ts`):**
   - `temperature: 0.1` (low variance for structured extraction)
   - `maxOutputTokens: 2048` (`INTAKE_MAX_OUTPUT_TOKENS`)
-  - `thinkingConfig: { thinkingBudget: 0 }` (disables thinking tokens to bound latency and output token cost)
+  - `thinkingConfig: { thinkingLevel: "MINIMAL" }` (minimizes Gemini 3.x thinking overhead to bound latency and output token cost; Gemini 2.5's `thinkingBudget: 0` is rejected with `400 INVALID_ARGUMENT` by `gemini-3.5-flash-lite`)
   - `timeoutMs: 12_000` (`INTAKE_TIMEOUT_MS` via `AbortSignal.timeout`)
   - `responseMimeType: "application/json"` with `responseJsonSchema` (`GEMINI_WORKLOAD_JSON_SCHEMA`)
 
@@ -67,7 +67,7 @@ Extract the structured workload lines from the untrusted description below.
 
 ## 3. Strict JSON Output Schema (`src/lib/intake/gemini-client.ts`, `src/lib/intake/index.ts`, `src/lib/workload-schema.ts`)
 
-Gemini's `responseJsonSchema` (`GEMINI_WORKLOAD_JSON_SCHEMA`) mirrors the server-side Zod schemas with `additionalProperties: false`:
+Gemini's `responseJsonSchema` (`GEMINI_WORKLOAD_JSON_SCHEMA`) keeps structural types, `required`, `additionalProperties: false`, and enum constraints (`modelId`, `taskType`, `qualityRequirement`, `inferredFields`) while omitting nested array/string/integer bounds (`minItems`/`maxItems`, `maxLength`, `minimum`/`maximum`) so Gemini's constrained-decoding grammar does not exceed its serving state limit (`400 INVALID_ARGUMENT`); all length, range, and `1..20` line-count bounds are enforced strictly by server-side Zod schemas:
 
 - **Envelope:** `{ lines: Line[1..20] }` (`z.strictObject` via `geminiEnvelopeSchema`)
 - **Line item (`geminiLineOutputSchema` + `workloadLineSchema`, both `z.strictObject`):**
