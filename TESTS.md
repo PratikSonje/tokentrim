@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (34 Tests Across 9 Files)
+## Test Inventory (35 Tests Across 9 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -72,7 +72,7 @@ npm test
 | 2 | `rejects extra/unexpected keys on request or AI output and neutralizes delimiter-escape prompt injections` | Confirms `z.strictObject` rejects unexpected request/response keys (`INVALID_REQUEST` / `INVALID_AI_OUTPUT` with `fallbackToManual: true`) and neutralizes delimiter-escape injection attempts. |
 | 3 | `rejects invented/unknown modelId, missing required fields, and workloads exceeding 20 lines` | Confirms uncataloged `modelId`s, omitted required fields, and `> 20` lines (`MAX_WORKLOAD_LINES`) are rejected cleanly with `INVALID_AI_OUTPUT` and `fallbackToManual: true`. |
 | 4 | `falls back safely on malformed JSON, upstream errors, and timeouts without leaking secrets or stack traces` | Verifies graceful `fallbackToManual: true` for malformed JSON (`INVALID_AI_OUTPUT`), upstream failures (`UPSTREAM_ERROR`), and `TimeoutError` (`UPSTREAM_TIMEOUT`) without leaking keys or stack traces. |
-| 5 | `falls back gracefully without calling Gemini when kill-switch is off or GEMINI_API_KEY is missing` | Confirms `AI_INTAKE_ENABLED=false|0|OFF|no` (`AI_DISABLED`) and missing/blank `GEMINI_API_KEY` (`AI_UNCONFIGURED`) return `fallbackToManual: true` with zero calls to Gemini. |
+| 5 | `falls back gracefully without calling Gemini when kill-switch is off/unset or GEMINI_API_KEY is missing` | Confirms unset/blank/non-`"true"` `AI_INTAKE_ENABLED` values fail closed (`AI_DISABLED`) and explicit `AI_INTAKE_ENABLED=true` with missing/blank `GEMINI_API_KEY` returns `AI_UNCONFIGURED` with `fallbackToManual: true` and zero Gemini calls. |
 | 6 | `enforces 2,000-char input cap, 10/hr hashed-IP rate limit, $5/day microdollar cap, and global daily request cap` | Verifies `INPUT_TOO_LONG` (`> 2,000` chars), `10/hr/IP` HMAC-hashed-IP rate limiting (`RATE_LIMITED`), post-call microdollar reconciliation, `$5.00/day` (`5_000_000` microdollars) cap, and `500/day` request cap (`DAILY_CAP_REACHED`). |
 
 ### 7. `src/app/api/intake/route.test.ts` (3 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
@@ -80,7 +80,7 @@ npm test
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, and `thinkingBudget: 0`. |
-| 2 | `returns 400 on malformed JSON or oversized input and 503 when kill-switch is off` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`) and `> 2,000` chars (`INPUT_TOO_LONG`), and `503` when `AI_INTAKE_ENABLED=false` (`AI_DISABLED`) with zero `fetch` calls. |
+| 2 | `returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`), `> 2,000` chars (`INPUT_TOO_LONG`), and multi-byte UTF-8 bodies `> 16,384` bytes (`INPUT_TOO_LONG`), plus `503` when `AI_INTAKE_ENABLED` is `"false"` or blank (`AI_DISABLED`) with zero `fetch` calls. |
 | 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
 
 ### 8. `src/lib/intake/client.test.ts` (3 Tests — Client-Side Intake State & HTTP Fallback Mapping)
@@ -91,10 +91,11 @@ npm test
 | 2 | `maps extracted workload lines to DraftWorkloadLine[] and tracks inferred fields per line` | Verifies `extractedLinesToDraftLines` produces stringified `DraftWorkloadLine` entries and per-line `inferredFields` without persisting raw prompts. |
 | 3 | `handles 200 success and all fallback HTTP statuses (400, 422, 429 with Retry-After, 502, 503, 504) plus network errors` | Verifies `submitPlainEnglishIntake` parses `200` payloads and returns calm manual-form fallback guidance across `400`, `422`, `429` (including `Retry-After`), `502`, `503`, `504`, and network errors. |
 
-### 9. `src/components/results/results-helpers.test.ts` (3 Tests — Results Formatting, Waterfall & CTA Helpers)
+### 9. `src/components/results/results-helpers.test.ts` (4 Tests — Results Formatting, Waterfall & CTA Helpers)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `builds a sequential 7-step waterfall without double-counting and handles $0 baseline safely` | Verifies the 7-step sequential waterfall (`Baseline → 5 Levers → Optimised Spend`), remaining-spend invariants, and `$0` baseline safety. |
 | 2 | `flags qualifying upgrade alternatives when current model fails quality bar and none of topOptions isRecommended` | Verifies `hasQualifyingUpgradeAlternativesOnly` flags unqualified-model cases (e.g. `gpt-6-luna` under `must stay frontier`) and returns `false` when a recommendation exists. |
 | 3 | `detects caching disclosure eligibility (including top-option caching like deepseek-flash) and formats CTA bands` | Verifies `shouldShowCachingAssumption` triggers when `topOptions` apply caching (e.g. `deepseek-flash`), checks `formatUsd`, and verifies all 3 `ctaTier` shell copy bands. |
+| 4 | `does not trigger caching disclosure on a batch-only workload when repeatedPrefixShare is 0` | Verifies `shouldShowCachingAssumption` returns `false` on a batch-only workload (`repeatedPrefixShare: 0`, `deferrableShare: 50`) even though `topOptions` have `selfServeMonthlySpend < standardMonthlySpend`. |
