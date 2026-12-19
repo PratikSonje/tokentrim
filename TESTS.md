@@ -1,6 +1,6 @@
 # Automated Test Suite (`TESTS.md`)
 
-TokenTrim uses **Vitest** (`vitest run`) for fast, deterministic unit and catalog integrity tests.
+TokenTrim uses **Vitest** (`vitest run`) for fast, deterministic unit and API route guardrail tests.
 
 ## How to Run
 
@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (15 Tests Across 4 Files)
+## Test Inventory (28 Tests Across 7 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -47,10 +47,38 @@ npm test
 | :-: | :--- | :--- |
 | 1 | `exposes the canonical product and company identity` | Verifies canonical `TokenTrim` and `Meterline` identity constants. |
 
-### 4. `src/lib/workload-schema.test.ts` (3 Tests — Workload Form Zod Schema & Draft Sanitization)
+### 4. `src/lib/workload-schema.test.ts` (4 Tests — Workload Form Zod Schema & Draft Sanitization)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `validates the example multi-line workload cleanly` | Asserts all 7 fields on the 3-line example workload pass `validateDraftWorkload`. |
 | 2 | `reports inline field errors for invalid counts, percentages, and unknown model IDs` | Asserts per-field inline errors for unknown `modelId`, `0` monthly requests, empty token fields, and out-of-range `0–100%` shares. |
 | 3 | `enforces the 20-line cap and strips any accidental PII from localStorage drafts` | Confirms `MAX_WORKLOAD_LINES = 20` enforcement and verifies `workloadDraftSchema` strips unexpected/PII properties while requiring `schemaVersion: 1`. |
+| 4 | `rejects unknown keys on workloadLineSchema and refuses to coerce empty/null/boolean/array shares to 0` | Confirms `workloadLineSchema` (`z.strictObject`) rejects unexpected keys, rejects blank/null/boolean/array share inputs instead of coercing them to `0`, and produces unique IDs via `createBlankDraftLine()`. |
+
+### 5. `src/lib/workload-draft-store.test.ts` (3 Tests — Local Draft Store & Hydration Sync)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `persists drafts round-trip to localStorage and returns stable SSR/client snapshots` | Verifies stable SSR snapshot (`INITIAL_DEFAULT_DRAFT`), client snapshot caching, round-trip persistence under `tokentrim.workload.draft.v1`, subscriber notification, and `resetWorkloadDraft()`. |
+| 2 | `clears cachedDraft when the last subscriber unmounts so external localStorage edits are picked up on remount` | Verifies module-level `cachedDraft` resets when the final subscriber unsubscribes so subsequent mounts reflect external `localStorage` changes. |
+| 3 | `preserves existing lines and strips PII when saving an oversized numeric field instead of resetting to INITIAL_DEFAULT_DRAFT` | Verifies per-line sanitization truncates oversized numeric strings (`> 200` chars) and strips PII without wiping sibling lines back to `INITIAL_DEFAULT_DRAFT`. |
+
+### 6. `src/lib/intake/intake.test.ts` (6 Tests — Plain-English AI Intake Service & Guardrails)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `extracts valid multi-line workloads mapped to real catalog models and frames user input as untrusted data` | Verifies mocked `gemini-3.5-flash-lite` multi-line extraction mapped to `src/data/models.ts`, preserved `inferredFields`, and `<untrusted_workload_description>` prompt framing. |
+| 2 | `rejects extra/unexpected keys on request or AI output and neutralizes delimiter-escape prompt injections` | Confirms `z.strictObject` rejects unexpected request/response keys (`INVALID_REQUEST` / `INVALID_AI_OUTPUT` with `fallbackToManual: true`) and neutralizes delimiter-escape injection attempts. |
+| 3 | `rejects invented/unknown modelId, missing required fields, and workloads exceeding 20 lines` | Confirms uncataloged `modelId`s, omitted required fields, and `> 20` lines (`MAX_WORKLOAD_LINES`) are rejected cleanly with `INVALID_AI_OUTPUT` and `fallbackToManual: true`. |
+| 4 | `falls back safely on malformed JSON, upstream errors, and timeouts without leaking secrets or stack traces` | Verifies graceful `fallbackToManual: true` for malformed JSON (`INVALID_AI_OUTPUT`), upstream failures (`UPSTREAM_ERROR`), and `TimeoutError` (`UPSTREAM_TIMEOUT`) without leaking keys or stack traces. |
+| 5 | `falls back gracefully without calling Gemini when kill-switch is off or GEMINI_API_KEY is missing` | Confirms `AI_INTAKE_ENABLED=false|0|OFF|no` (`AI_DISABLED`) and missing/blank `GEMINI_API_KEY` (`AI_UNCONFIGURED`) return `fallbackToManual: true` with zero calls to Gemini. |
+| 6 | `enforces 2,000-char input cap, 10/hr hashed-IP rate limit, $5/day microdollar cap, and global daily request cap` | Verifies `INPUT_TOO_LONG` (`> 2,000` chars), `10/hr/IP` HMAC-hashed-IP rate limiting (`RATE_LIMITED`), post-call microdollar reconciliation, `$5.00/day` (`5_000_000` microdollars) cap, and `500/day` request cap (`DAILY_CAP_REACHED`). |
+
+### 7. `src/app/api/intake/route.test.ts` (3 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, and `thinkingBudget: 0`. |
+| 2 | `returns 400 on malformed JSON or oversized input and 503 when kill-switch is off` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`) and `> 2,000` chars (`INPUT_TOO_LONG`), and `503` when `AI_INTAKE_ENABLED=false` (`AI_DISABLED`) with zero `fetch` calls. |
+| 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
