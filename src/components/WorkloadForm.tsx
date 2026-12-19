@@ -192,8 +192,7 @@ export function WorkloadForm() {
     setAnalysisResult(null);
   }
 
-  function handleLoadExample(): void {
-    saveWorkloadDraft(EXAMPLE_WORKLOAD_DRAFT);
+  function resetFormFeedback(): void {
     setInferredByLineId({});
     setIntakeNotice(null);
     setIntakeError(null);
@@ -202,14 +201,14 @@ export function WorkloadForm() {
     setAnalysisResult(null);
   }
 
+  function handleLoadExample(): void {
+    saveWorkloadDraft(EXAMPLE_WORKLOAD_DRAFT);
+    resetFormFeedback();
+  }
+
   function handleClear(): void {
     resetWorkloadDraft();
-    setInferredByLineId({});
-    setIntakeNotice(null);
-    setIntakeError(null);
-    setLineErrors({});
-    setFormError(null);
-    setAnalysisResult(null);
+    resetFormFeedback();
   }
 
   async function handleIntakeSubmit(

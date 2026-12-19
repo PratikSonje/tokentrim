@@ -56,6 +56,7 @@ export interface ModelComparisonOption {
   providerLabel: string;
   catalogTier: CatalogTier;
   standardMonthlySpend: number;
+  cachingSavings: number;
   selfServeMonthlySpend: number;
   withMeterlineMonthlySpend: number;
   benchmarkSourceIds: BenchmarkSourceId[];

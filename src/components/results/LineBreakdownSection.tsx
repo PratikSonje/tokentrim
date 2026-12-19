@@ -228,7 +228,7 @@ export function LineBreakdownSection({
                               key={sourceId}
                               href={src.url}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               title={src.name}
                               className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300 underline-offset-2 hover:text-emerald-300 hover:underline"
                             >

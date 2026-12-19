@@ -247,6 +247,7 @@ function buildTopOptions(
       providerLabel: model.providerLabel,
       catalogTier: model.catalogTier,
       standardMonthlySpend: stdSpend,
+      cachingSavings,
       selfServeMonthlySpend,
       withMeterlineMonthlySpend,
       benchmarkSourceIds: model.benchmarkSourceIds,

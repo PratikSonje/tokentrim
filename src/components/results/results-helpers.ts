@@ -1,4 +1,3 @@
-import { getModelById } from "@/data/models";
 import type {
   CtaTier,
   LineCostResult,
@@ -132,7 +131,7 @@ export function buildWaterfallSteps(
     barStartPct: 0,
     barWidthPct: toPct(result.optimisedSpend),
     shareOfBaselinePct: toPct(result.optimisedSpend),
-    note: "Projected monthly bill after all 5 sequential levers",
+    note: "Projected monthly optimised spend after all 5 sequential levers",
   });
 
   return steps;
@@ -156,13 +155,7 @@ export function shouldShowCachingAssumption(
     return true;
   }
   return result.lines.some((line) =>
-    line.topOptions.some((opt) => {
-      const model = getModelById(opt.modelId);
-      return (
-        Boolean(model?.supportsCaching) &&
-        opt.selfServeMonthlySpend < opt.standardMonthlySpend - 1e-6
-      );
-    }),
+    line.topOptions.some((opt) => opt.cachingSavings > 0),
   );
 }
 
@@ -194,10 +187,10 @@ export function getCtaShellCopy(
 
   if (ctaTier === "price-drop-alert") {
     return {
-      badge: "Lean stack (< $50/mo savings)",
+      badge: "Lean workload (< $50/mo savings)",
       title:
         "Your workload is already cost-efficient — get price-drop alerts instead",
-      description: `Total potential savings are ${formatUsd(totalSavings)}/mo (${formatUsd(selfServeSavings)}/mo self-serve). We will not invent fake savings; leave your email when alerts launch to get notified if your stack's token rates drop.`,
+      description: `Total potential savings are ${formatUsd(totalSavings)}/mo (${formatUsd(selfServeSavings)}/mo self-serve). We will not invent fake savings; leave your email when alerts launch to get notified if your workload's token rates drop.`,
       primaryActionLabel: "Tell me when prices drop for my stack",
       secondaryActionLabel: "Copy shareable report link",
       day4Notice:

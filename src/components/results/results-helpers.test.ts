@@ -133,4 +133,33 @@ describe("Results presentation & waterfall helpers", () => {
     const lowBand = getCtaShellCopy("price-drop-alert", 12, 8);
     expect(lowBand.title).toMatch(/price/i);
   });
+
+  it("does not trigger caching disclosure on a batch-only workload when repeatedPrefixShare is 0", () => {
+    const batchOnlyResult = calculateWorkloadCost([
+      {
+        modelId: "gpt-6.2-sol",
+        requestsPerMonth: 100_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 500,
+        taskType: "chat",
+        qualityRequirement: "must stay frontier",
+        repeatedPrefixShare: 0,
+        deferrableShare: 50,
+      },
+    ]);
+
+    expect(batchOnlyResult.leverTotals.promptCaching).toBe(0);
+    expect(batchOnlyResult.leverTotals.batchPricing).toBeGreaterThan(0);
+    expect(
+      batchOnlyResult.lines[0]!.topOptions.some(
+        (opt) => opt.selfServeMonthlySpend < opt.standardMonthlySpend - 1e-6,
+      ),
+    ).toBe(true);
+    expect(
+      batchOnlyResult.lines[0]!.topOptions.every(
+        (opt) => opt.cachingSavings === 0,
+      ),
+    ).toBe(true);
+    expect(shouldShowCachingAssumption(batchOnlyResult, false)).toBe(false);
+  });
 });
