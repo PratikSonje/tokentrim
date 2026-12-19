@@ -91,7 +91,7 @@ describe("POST /api/intake route handler", () => {
     expect(sentBody.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
 
-  it("returns 400 on malformed JSON or oversized input and 503 when kill-switch is off", async () => {
+  it("returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
 
@@ -115,17 +115,31 @@ describe("POST /api/intake route handler", () => {
       code: "INPUT_TOO_LONG",
     });
 
-    vi.stubEnv("AI_INTAKE_ENABLED", "false");
-    const disabledRes = await POST(
-      makeJsonRequest({ text: "40k chats on astra" }, "203.0.113.51"),
+    // 6,000 3-byte UTF-8 chars = 6,000 UTF-16 code units (< 16,384 chars) but 18,000 UTF-8 bytes (> 16,384 bytes)
+    const oversizedBytesRes = await POST(
+      makeJsonRequest({ text: "€".repeat(6000) }, "203.0.113.51"),
     );
-    expect(disabledRes.status).toBe(503);
-    const disabledPayload = await disabledRes.json();
-    expect(disabledPayload).toMatchObject({
+    expect(oversizedBytesRes.status).toBe(400);
+    const oversizedBytesPayload = await oversizedBytesRes.json();
+    expect(oversizedBytesPayload).toMatchObject({
       ok: false,
       fallbackToManual: true,
-      code: "AI_DISABLED",
+      code: "INPUT_TOO_LONG",
     });
+
+    for (const flagValue of ["false", ""]) {
+      vi.stubEnv("AI_INTAKE_ENABLED", flagValue);
+      const disabledRes = await POST(
+        makeJsonRequest({ text: "40k chats on astra" }, "203.0.113.51"),
+      );
+      expect(disabledRes.status).toBe(503);
+      const disabledPayload = await disabledRes.json();
+      expect(disabledPayload).toMatchObject({
+        ok: false,
+        fallbackToManual: true,
+        code: "AI_DISABLED",
+      });
+    }
 
     expect(fetchMock).not.toHaveBeenCalled();
   });

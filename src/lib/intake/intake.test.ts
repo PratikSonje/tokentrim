@@ -333,12 +333,21 @@ describe("Plain-English AI intake service", () => {
     }
   });
 
-  it("falls back gracefully without calling Gemini when kill-switch is off or GEMINI_API_KEY is missing", async () => {
+  it("falls back gracefully without calling Gemini when kill-switch is off/unset or GEMINI_API_KEY is missing", async () => {
     const neverCalledClient: GeminiIntakeClient = {
       generateWorkloadJson: vi.fn(),
     };
 
-    for (const disabledValue of ["false", "0", "OFF", "no"]) {
+    for (const disabledValue of [
+      undefined,
+      "",
+      "   ",
+      "false",
+      "0",
+      "OFF",
+      "no",
+      "1",
+    ]) {
       const disabledResult = await processWorkloadIntake(
         { body: { text: "40k chats on astra" }, clientIp: "203.0.113.14" },
         {
@@ -363,7 +372,7 @@ describe("Plain-English AI intake service", () => {
         {
           env: {
             GEMINI_API_KEY: missingKey,
-            AI_INTAKE_ENABLED: "",
+            AI_INTAKE_ENABLED: "true",
           },
           geminiClient: neverCalledClient,
         },

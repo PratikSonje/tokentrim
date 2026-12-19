@@ -52,7 +52,6 @@ const intakeRequestSchema = z.strictObject({
 });
 
 const geminiLineOutputSchema = z.strictObject({
-  id: z.string().trim().min(1).max(64).optional(),
   label: z.string().trim().max(80).optional().default(""),
   modelId: z.string().trim().min(1),
   requestsPerMonth: z.number(),
@@ -90,15 +89,8 @@ function isInputTooLong(body: unknown): boolean {
 }
 
 export function isAiIntakeEnabled(rawFlag: string | undefined): boolean {
-  if (rawFlag === undefined) return true;
-  const normalized = rawFlag.trim().toLowerCase();
-  return (
-    normalized === "" ||
-    normalized === "true" ||
-    normalized === "1" ||
-    normalized === "on" ||
-    normalized === "yes"
-  );
+  if (rawFlag === undefined) return false;
+  return rawFlag.trim().toLowerCase() === "true";
 }
 
 export async function processWorkloadIntake(
@@ -255,9 +247,9 @@ export async function processWorkloadIntake(
 
   const validatedLines: ExtractedWorkloadLine[] = [];
   for (const line of envelopeResult.data.lines) {
-    const { inferredFields, id, ...workloadFields } = line;
+    const { inferredFields, ...workloadFields } = line;
     const strictLine = workloadLineSchema.safeParse({
-      id: id ?? `intake-${crypto.randomUUID()}`,
+      id: `intake-${crypto.randomUUID()}`,
       ...workloadFields,
     });
     if (!strictLine.success) {

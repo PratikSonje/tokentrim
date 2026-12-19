@@ -49,13 +49,13 @@ function toJsonResponse(result: IntakeResult): Response {
   });
 }
 
-const MAX_RAW_BODY_CHARS = 16_384;
+const MAX_RAW_BODY_BYTES = 16_384;
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
   try {
     const rawBody = await request.text();
-    if (rawBody.length > MAX_RAW_BODY_CHARS) {
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_RAW_BODY_BYTES) {
       return toJsonResponse({
         ok: false,
         fallbackToManual: true,
