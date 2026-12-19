@@ -15,6 +15,14 @@ import {
   type WorkloadCostResult,
 } from "@/lib/cost-engine";
 import {
+  SAMPLE_INTAKE_DESCRIPTION,
+  submitPlainEnglishIntake,
+} from "@/lib/intake/client";
+import {
+  INTAKE_MAX_INPUT_CHARS,
+  type InferableWorkloadField,
+} from "@/lib/intake/types";
+import {
   getWorkloadDraftServerSnapshot,
   getWorkloadDraftSnapshot,
   resetWorkloadDraft,
@@ -66,12 +74,33 @@ const QUALITY_DESCRIPTIONS: Record<QualityRequirement, string> = {
   "cheapest that works": "Cheapest that works (smallest qualified tier)",
 };
 
+function InferredBadge({ active }: { active: boolean }) {
+  if (!active) return null;
+  return (
+    <span className="ml-1.5 inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300 ring-1 ring-inset ring-amber-400/30">
+      Inferred
+    </span>
+  );
+}
+
 export function WorkloadForm() {
   const draft = useSyncExternalStore(
     subscribeWorkloadDraft,
     getWorkloadDraftSnapshot,
     getWorkloadDraftServerSnapshot,
   );
+
+  const [intakeText, setIntakeText] = useState("");
+  const [isParsingIntake, setIsParsingIntake] = useState(false);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [intakeNotice, setIntakeNotice] = useState<{
+    lineCount: number;
+    model: string;
+    inferredCount: number;
+  } | null>(null);
+  const [inferredByLineId, setInferredByLineId] = useState<
+    Record<string, InferableWorkloadField[]>
+  >({});
 
   const [lineErrors, setLineErrors] = useState<Record<string, LineFieldErrors>>(
     {},
@@ -109,6 +138,24 @@ export function WorkloadForm() {
     }
   }
 
+  function clearInferredField(
+    lineId: string,
+    field: InferableWorkloadField,
+  ): void {
+    const existing = inferredByLineId[lineId];
+    if (!existing || !existing.includes(field)) return;
+    const filtered = existing.filter((item) => item !== field);
+    setInferredByLineId((prev) => {
+      const next = { ...prev };
+      if (filtered.length === 0) {
+        delete next[lineId];
+      } else {
+        next[lineId] = filtered;
+      }
+      return next;
+    });
+  }
+
   function handleLineChange<K extends keyof DraftWorkloadLine>(
     lineId: string,
     field: K,
@@ -119,6 +166,9 @@ export function WorkloadForm() {
     );
     updateLines(nextLines);
     setPreviewResult(null);
+    if (field !== "id") {
+      clearInferredField(lineId, field as InferableWorkloadField);
+    }
     if (field !== "id" && field !== "label") {
       clearFieldError(lineId, field as keyof LineFieldErrors);
     }
@@ -145,6 +195,12 @@ export function WorkloadForm() {
     const nextErrors = { ...lineErrors };
     delete nextErrors[lineId];
     setLineErrors(nextErrors);
+    setInferredByLineId((prev) => {
+      if (!(lineId in prev)) return prev;
+      const next = { ...prev };
+      delete next[lineId];
+      return next;
+    });
     if (!hasAnyLineErrors(nextErrors)) {
       setFormError(null);
     }
@@ -153,6 +209,9 @@ export function WorkloadForm() {
 
   function handleLoadExample(): void {
     saveWorkloadDraft(EXAMPLE_WORKLOAD_DRAFT);
+    setInferredByLineId({});
+    setIntakeNotice(null);
+    setIntakeError(null);
     setLineErrors({});
     setFormError(null);
     setPreviewResult(null);
@@ -160,6 +219,46 @@ export function WorkloadForm() {
 
   function handleClear(): void {
     resetWorkloadDraft();
+    setInferredByLineId({});
+    setIntakeNotice(null);
+    setIntakeError(null);
+    setLineErrors({});
+    setFormError(null);
+    setPreviewResult(null);
+  }
+
+  async function handleIntakeSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
+    event.preventDefault();
+    const trimmed = intakeText.trim();
+    if (trimmed.length === 0 || intakeText.length > INTAKE_MAX_INPUT_CHARS) {
+      return;
+    }
+
+    setIsParsingIntake(true);
+    setIntakeError(null);
+
+    const result = await submitPlainEnglishIntake(intakeText);
+    setIsParsingIntake(false);
+
+    if (!result.ok) {
+      setIntakeNotice(null);
+      setIntakeError(result.message);
+      return;
+    }
+
+    saveWorkloadDraft({
+      schemaVersion: WORKLOAD_DRAFT_SCHEMA_VERSION,
+      lines: result.draftLines,
+    });
+    setInferredByLineId(result.inferredByLineId);
+    setIntakeError(null);
+    setIntakeNotice({
+      lineCount: result.draftLines.length,
+      model: result.model,
+      inferredCount: result.inferredCount,
+    });
     setLineErrors({});
     setFormError(null);
     setPreviewResult(null);
@@ -181,8 +280,126 @@ export function WorkloadForm() {
     setPreviewResult(result);
   }
 
+  const intakeCharCount = intakeText.length;
+  const isIntakeOverLimit = intakeCharCount > INTAKE_MAX_INPUT_CHARS;
+  const isParseDisabled =
+    isParsingIntake || intakeText.trim().length === 0 || isIntakeOverLimit;
+
   return (
     <div className="space-y-8">
+      <section
+        aria-label="Plain-English AI workload intake"
+        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm"
+      >
+        <form onSubmit={handleIntakeSubmit} noValidate className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="plain-english-intake"
+                className="block text-sm font-semibold text-white"
+              >
+                Describe your LLM workload in plain English (optional)
+              </label>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Paste a quick summary of your models, monthly volume, and
+                latency needs to pre-fill the structured form below.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={isParsingIntake}
+              onClick={() => {
+                setIntakeText(SAMPLE_INTAKE_DESCRIPTION);
+                setIntakeError(null);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+            >
+              Try sample description
+            </button>
+          </div>
+
+          <textarea
+            id="plain-english-intake"
+            rows={3}
+            maxLength={INTAKE_MAX_INPUT_CHARS}
+            value={intakeText}
+            disabled={isParsingIntake}
+            aria-describedby="plain-english-intake-counter plain-english-intake-privacy"
+            onChange={(e) => {
+              setIntakeText(e.target.value);
+              if (intakeError) setIntakeError(null);
+            }}
+            placeholder="e.g. We run a support bot on GPT-6.3 Astra handling 40k chats/month with a long system prompt, plus a nightly batch job tagging 200k tickets on Claude Opus 5.5."
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none disabled:opacity-60"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p
+              id="plain-english-intake-counter"
+              className={`text-xs tabular-nums ${
+                isIntakeOverLimit ? "text-rose-300" : "text-slate-400"
+              }`}
+            >
+              {intakeCharCount.toLocaleString("en-US")} /{" "}
+              {INTAKE_MAX_INPUT_CHARS.toLocaleString("en-US")} characters
+            </p>
+
+            <button
+              type="submit"
+              disabled={isParseDisabled}
+              aria-busy={isParsingIntake}
+              className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            >
+              {isParsingIntake ? "Parsing workload..." : "Parse workload"}
+            </button>
+          </div>
+
+          <p
+            id="plain-english-intake-privacy"
+            className="text-xs text-slate-400"
+          >
+            Uses Google Gemini Free Tier (<code>gemini-3.5-flash-lite</code>) —
+            prompts may be used to improve Google products. Do not paste
+            confidential info, API keys, or PII. Raw descriptions are never saved
+            to browser storage.
+          </p>
+        </form>
+
+        {intakeError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100"
+          >
+            <p className="font-medium text-amber-200">
+              Using manual structured form
+            </p>
+            <p className="mt-0.5 text-xs text-amber-100/90">{intakeError}</p>
+          </div>
+        )}
+
+        {intakeNotice && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-100"
+          >
+            <p className="font-semibold text-emerald-200">
+              Review and edit the extracted numbers before clicking Calculate
+              deterministic savings.
+            </p>
+            <p className="mt-1 text-xs text-emerald-100/90">
+              Pre-filled {intakeNotice.lineCount} workload line
+              {intakeNotice.lineCount === 1 ? "" : "s"} using{" "}
+              <code>{intakeNotice.model}</code>.{" "}
+              {intakeNotice.inferredCount > 0
+                ? `${intakeNotice.inferredCount} field${intakeNotice.inferredCount === 1 ? " was" : "s were"} estimated and marked with an Inferred badge.`
+                : "All extracted fields matched your description directly."}{" "}
+              Cost math runs 100% deterministically only after you submit below.
+            </p>
+          </div>
+        )}
+      </section>
+
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -238,6 +455,7 @@ export function WorkloadForm() {
               (model) => model.provider === selectedProvider,
             );
             const errs = lineErrors[line.id] ?? {};
+            const inferredSet = new Set(inferredByLineId[line.id] ?? []);
 
             return (
               <fieldset
@@ -260,17 +478,20 @@ export function WorkloadForm() {
                       >
                         Workload line {index + 1} name (optional)
                       </label>
-                      <input
-                        id={`${line.id}-label`}
-                        type="text"
-                        maxLength={80}
-                        value={line.label}
-                        onChange={(e) =>
-                          handleLineChange(line.id, "label", e.target.value)
-                        }
-                        placeholder="Optional label (e.g. Support chat, Nightly tagger)"
-                        className="w-full rounded-lg border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id={`${line.id}-label`}
+                          type="text"
+                          maxLength={80}
+                          value={line.label}
+                          onChange={(e) =>
+                            handleLineChange(line.id, "label", e.target.value)
+                          }
+                          placeholder="Optional label (e.g. Support chat, Nightly tagger)"
+                          className="w-full rounded-lg border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                        />
+                        <InferredBadge active={inferredSet.has("label")} />
+                      </div>
                     </div>
                   </div>
 
@@ -320,6 +541,7 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       Current model ({MODELS.length} verified models)
+                      <InferredBadge active={inferredSet.has("modelId")} />
                     </label>
                     <select
                       id={`${line.id}-model`}
@@ -372,6 +594,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       2. Requests per month
+                      <InferredBadge
+                        active={inferredSet.has("requestsPerMonth")}
+                      />
                     </label>
                     <input
                       id={`${line.id}-requests`}
@@ -415,6 +640,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       3a. Avg input tokens / request
+                      <InferredBadge
+                        active={inferredSet.has("avgInputTokens")}
+                      />
                     </label>
                     <input
                       id={`${line.id}-input-tokens`}
@@ -458,6 +686,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       3b. Avg output tokens / request
+                      <InferredBadge
+                        active={inferredSet.has("avgOutputTokens")}
+                      />
                     </label>
                     <input
                       id={`${line.id}-output-tokens`}
@@ -501,6 +732,7 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       4. Task type
+                      <InferredBadge active={inferredSet.has("taskType")} />
                     </label>
                     <select
                       id={`${line.id}-task`}
@@ -542,6 +774,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       5. Quality requirement
+                      <InferredBadge
+                        active={inferredSet.has("qualityRequirement")}
+                      />
                     </label>
                     <select
                       id={`${line.id}-quality`}
@@ -585,6 +820,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       6. Repeated input prefix share (0–100%)
+                      <InferredBadge
+                        active={inferredSet.has("repeatedPrefixShare")}
+                      />
                     </label>
                     <input
                       id={`${line.id}-prefix-share`}
@@ -628,6 +866,9 @@ export function WorkloadForm() {
                       className="block text-xs font-medium text-slate-300"
                     >
                       7. 24h-deferrable traffic share (0–100%)
+                      <InferredBadge
+                        active={inferredSet.has("deferrableShare")}
+                      />
                     </label>
                     <input
                       id={`${line.id}-deferrable-share`}

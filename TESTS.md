@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (28 Tests Across 7 Files)
+## Test Inventory (31 Tests Across 8 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -82,3 +82,11 @@ npm test
 | 1 | `extracts validated workload lines via Gemini REST API with x-goog-api-key header` | Exercises `POST /api/intake` with mocked `fetch`, verifying `200`, `x-goog-api-key` header (not in URL), `responseMimeType: "application/json"`, and `thinkingBudget: 0`. |
 | 2 | `returns 400 on malformed JSON or oversized input and 503 when kill-switch is off` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`) and `> 2,000` chars (`INPUT_TOO_LONG`), and `503` when `AI_INTAKE_ENABLED=false` (`AI_DISABLED`) with zero `fetch` calls. |
 | 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
+
+### 8. `src/lib/intake/client.test.ts` (3 Tests — Client-Side Intake State & HTTP Fallback Mapping)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `provides a non-empty sample description within the 2,000-character cap` | Verifies `SAMPLE_INTAKE_DESCRIPTION` fits within `INTAKE_MAX_INPUT_CHARS = 2000`. |
+| 2 | `maps extracted workload lines to DraftWorkloadLine[] and tracks inferred fields per line` | Verifies `extractedLinesToDraftLines` produces stringified `DraftWorkloadLine` entries and per-line `inferredFields` without persisting raw prompts. |
+| 3 | `handles 200 success and all fallback HTTP statuses (400, 422, 429 with Retry-After, 502, 503, 504) plus network errors` | Verifies `submitPlainEnglishIntake` parses `200` payloads and returns calm manual-form fallback guidance across `400`, `422`, `429` (including `Retry-After`), `502`, `503`, `504`, and network errors. |
