@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { PRICING_CHECKED_DATE } from "@/data/models";
 import {
   CACHE_PREFIX_HIT_RATE,
   METERLINE_COMMITTED_DISCOUNT,
   type WorkloadCostResult,
 } from "@/lib/cost-engine";
+import { CopyReportLinkButton } from "./CopyReportLinkButton";
 import { LeverWaterfall } from "./LeverWaterfall";
 import { LineBreakdownSection } from "./LineBreakdownSection";
 import { ResultsCtaShell } from "./ResultsCtaShell";
@@ -12,9 +14,13 @@ import { formatUsd, shouldShowCachingAssumption } from "./results-helpers";
 export function ResultsDashboard({
   result,
   hasPrefixInput,
+  mode = "interactive",
+  pricingCheckedAt = PRICING_CHECKED_DATE,
 }: {
   result: WorkloadCostResult;
   hasPrefixInput: boolean;
+  mode?: "interactive" | "shared";
+  pricingCheckedAt?: string;
 }) {
   const showCachingDisclosure = shouldShowCachingAssumption(
     result,
@@ -99,10 +105,7 @@ export function ResultsDashboard({
           <li>
             All token prices and cache/batch rules are 100% deterministic from
             verified provider docs checked on{" "}
-            <span className="font-medium text-white">
-              {PRICING_CHECKED_DATE}
-            </span>
-            .
+            <span className="font-medium text-white">{pricingCheckedAt}</span>.
           </li>
           {showCachingDisclosure && (
             <li>
@@ -135,7 +138,35 @@ export function ResultsDashboard({
         </ul>
       </section>
 
-      <ResultsCtaShell result={result} />
+      {mode === "shared" ? (
+        <section
+          aria-label="Run your own audit"
+          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-5 shadow-sm"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-2xl space-y-1">
+              <h2 className="text-base font-semibold text-white">
+                Want to benchmark your own LLM stack?
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-300">
+                Model your own workloads across 23 verified models and 5
+                deterministic optimization levers with zero login required.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/"
+                className="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+              >
+                Run your own LLM cost audit →
+              </Link>
+              <CopyReportLinkButton />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <ResultsCtaShell result={result} />
+      )}
     </section>
   );
 }

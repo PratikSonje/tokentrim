@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (44 Tests Across 10 Files)
+## Test Inventory (50 Tests Across 12 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -113,3 +113,19 @@ npm test
 | 3 | `enforces the $5/day USD budget cap and reconciles actual spend post-call` | Verifies worst-case reservation in USD, post-call `reconcileDailySpend` adjustment, and `reason: "spend_cap"` rejection once adding worst-case spend would exceed `$5.00/day`. |
 | 4 | `fails closed on DB errors and malformed query results so Gemini is never called` | Verifies `PostgresIntakeGuardStore` rejects on SQL errors/malformed rows and `processWorkloadIntake` fails closed (`GUARD_UNAVAILABLE`, `fallbackToManual: true`) without leaking credentials or calling Gemini. |
 | 5 | `supports scoped api_rate_limits for reports and leads` | Verifies `checkAndConsumeApiRateLimit` isolates `reports` and `leads` scopes in `api_rate_limits` and enforces per-scope limits. |
+
+### 11. `src/lib/reports/repository.test.ts` (3 Tests — Server-Recomputed Audit Report Repository)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `recomputes savings deterministically server-side, ignores tampered client totals, and generates a high-entropy ID` | Verifies `createReportSnapshot` validates workload lines, ignores tampered client totals, recomputes savings via `calculateWorkloadCost`, generates a 22-char base64url ID, and writes only to `audit_reports` (zero `leads` references). |
+| 2 | `rejects invalid workloads without touching Postgres` | Verifies `ReportValidationError` is thrown on invalid `modelId` before executing any SQL query. |
+| 3 | `rejects malformed IDs in getReportSnapshot without querying Postgres, returns null when missing, and parses valid snapshots` | Verifies strict regex/length validation rejects invalid IDs without hitting Postgres, returns `null` on misses, and strips unexpected PII keys during snapshot parsing. |
+
+### 12. `src/app/api/reports/route.test.ts` (3 Tests — `POST /api/reports` Route Handler)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `recomputes savings server-side, ignores tampered client totals, and returns 201 with shareUrl` | Exercises `POST /api/reports` with tampered totals, verifying HTTP `201`, server-computed `result_json`, and `shareUrl` built from `NEXT_PUBLIC_APP_URL`. |
+| 2 | `returns 400 on invalid workload or non-JSON content type and 413 on >32KB UTF-8 payloads` | Verifies HTTP `400` (`INVALID_CONTENT_TYPE`, `INVALID_WORKLOAD`) and HTTP `413` (`PAYLOAD_TOO_LARGE`) on multi-byte UTF-8 payloads exceeding `32,768` bytes. |
+| 3 | `enforces hourly IP rate limit (429) and fails closed (503) when DATABASE_URL is missing or DB errors` | Verifies HTTP `429` + `Retry-After` after 20 reports/hour/IP and HTTP `503` (`DATABASE_UNAVAILABLE`) when `DATABASE_URL` is missing or Neon queries fail, with zero leaked secrets. |

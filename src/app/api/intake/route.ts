@@ -1,4 +1,5 @@
 import { getSql, hasDatabaseUrl } from "@/lib/db";
+import { extractClientIp } from "@/lib/http/request";
 import {
   createPostgresIntakeGuardStore,
   getDefaultIntakeGuardStore,
@@ -23,17 +24,6 @@ const ERROR_STATUS_MAP: Record<IntakeErrorCode, number> = {
   GUARD_UNAVAILABLE: 503,
   UPSTREAM_TIMEOUT: 504,
 };
-
-function extractClientIp(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const firstHop = forwardedFor.split(",")[0]?.trim();
-    if (firstHop) return firstHop;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "unknown";
-}
 
 function toJsonResponse(result: IntakeResult): Response {
   const headers: Record<string, string> = {
