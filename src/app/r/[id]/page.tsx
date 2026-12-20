@@ -63,7 +63,7 @@ export default async function SharedReportPage({
   }
 
   const hasPrefixInput = snapshot.workload.lines.some(
-    (line) => line.repeatedPrefixShare > 0,
+    (line) => line.repeatedPrefixShare > 0 && line.requestsPerMonth >= 2,
   );
   const createdDate = formatUtcDate(snapshot.createdAt);
 

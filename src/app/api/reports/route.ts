@@ -1,8 +1,8 @@
 import { checkAndConsumeApiRateLimit, getSql, hasDatabaseUrl } from "@/lib/db";
 import {
-  buildShareUrl,
   extractClientIp,
   readJsonBodyWithByteLimit,
+  resolveShareOrigin,
 } from "@/lib/http/request";
 import { hashVisitorIp } from "@/lib/intake";
 import { createReportSnapshot, ReportValidationError } from "@/lib/reports";
@@ -92,6 +92,17 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  let shareOrigin: string;
+  try {
+    shareOrigin = resolveShareOrigin(request.url);
+  } catch {
+    return jsonError({
+      ok: false,
+      code: "DATABASE_UNAVAILABLE",
+      message: "Shareable report links are not configured on this server.",
+    });
+  }
+
   const sql = getSql();
   const ipHash = hashVisitorIp(
     extractClientIp(request),
@@ -143,7 +154,7 @@ export async function POST(request: Request): Promise<Response> {
       {
         ok: true,
         id: snapshot.id,
-        shareUrl: buildShareUrl(snapshot.id, request.url),
+        shareUrl: `${shareOrigin}/r/${encodeURIComponent(snapshot.id)}`,
       },
       {
         status: 201,

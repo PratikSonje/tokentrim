@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   MODELS,
   QUALITY_REQUIREMENTS,
@@ -91,6 +91,7 @@ export function WorkloadForm() {
     {},
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const calculationSeqRef = useRef(0);
   const [analysisResult, setAnalysisResult] = useState<{
     calculationId: number;
     validatedLines: WorkloadLineInput[];
@@ -272,12 +273,14 @@ export function WorkloadForm() {
     const hasPrefixInput = validation.lines.some(
       (line) => line.repeatedPrefixShare > 0 && line.requestsPerMonth >= 2,
     );
-    setAnalysisResult((prev) => ({
-      calculationId: (prev?.calculationId ?? 0) + 1,
+    calculationSeqRef.current += 1;
+    const nextCalculationId = calculationSeqRef.current;
+    setAnalysisResult({
+      calculationId: nextCalculationId,
       validatedLines: validation.lines,
       result,
       hasPrefixInput,
-    }));
+    });
   }
 
   const intakeCharCount = intakeText.length;

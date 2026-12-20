@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (57 Tests Across 15 Files)
+## Test Inventory (64 Tests Across 16 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -122,13 +122,14 @@ npm test
 | 2 | `rejects invalid workloads without touching Postgres` | Verifies `ReportValidationError` is thrown on invalid `modelId` before executing any SQL query. |
 | 3 | `rejects malformed IDs in getReportSnapshot without querying Postgres, returns null when missing, and parses valid snapshots` | Verifies strict regex/length validation rejects invalid IDs without hitting Postgres, returns `null` on misses, and strips unexpected PII keys during snapshot parsing. |
 
-### 12. `src/app/api/reports/route.test.ts` (3 Tests — `POST /api/reports` Route Handler)
+### 12. `src/app/api/reports/route.test.ts` (4 Tests — `POST /api/reports` Route Handler)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `recomputes savings server-side, ignores tampered client totals, and returns 201 with shareUrl` | Exercises `POST /api/reports` with tampered totals, verifying HTTP `201`, server-computed `result_json`, and `shareUrl` built from `NEXT_PUBLIC_APP_URL`. |
 | 2 | `returns 400 on invalid workload or non-JSON content type and 413 on >32KB UTF-8 payloads` | Verifies HTTP `400` (`INVALID_CONTENT_TYPE`, `INVALID_WORKLOAD`) and HTTP `413` (`PAYLOAD_TOO_LARGE`) on multi-byte UTF-8 payloads exceeding `32,768` bytes. |
 | 3 | `enforces hourly IP rate limit (429) and fails closed (503) when DATABASE_URL is missing or DB errors` | Verifies HTTP `429` + `Retry-After` after 20 reports/hour/IP and HTTP `503` (`DATABASE_UNAVAILABLE`) when `DATABASE_URL` is missing or Neon queries fail, with zero leaked secrets. |
+| 4 | `fails closed in production when NEXT_PUBLIC_APP_URL is unset and request host is untrusted` | Verifies `POST /api/reports` returns HTTP `503` before touching Postgres when `NODE_ENV=production`, `NEXT_PUBLIC_APP_URL` is unset, and `Host`/`X-Forwarded-Host` is non-loopback. |
 
 ### 13. `src/lib/email/report-email.test.ts` (1 Test — Report Email HTML/Text Builder)
 
@@ -144,10 +145,21 @@ npm test
 | 2 | `returns skipped when enabled but RESEND_API_KEY is missing` | Verifies missing/blank `RESEND_API_KEY` returns `{ sent: false, status: "skipped" }` safely. |
 | 3 | `returns sent on success and failed without throwing on Resend error responses or network exceptions` | Verifies `sendReportEmail` passes `AbortSignal.timeout(8000)`, returns `sent` on success, and handles both `{ error }` payloads and thrown exceptions as `{ sent: false, status: "failed" }` without throwing. |
 
-### 15. `src/app/api/leads/route.test.ts` (3 Tests — `POST /api/leads` Route Handler)
+### 15. `src/app/api/leads/route.test.ts` (4 Tests — `POST /api/leads` Route Handler)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `creates snapshot, saves lead with server-computed savings, and emails via Resend on valid workload submit (201)` | Exercises `POST /api/leads` with a workload, verifying server-recomputed `audit_reports` row creation, `leads` persistence with server-computed `savings_band` and `monthly_savings_usd`, and Resend delivery (`emailStatus: "sent"`). |
 | 2 | `reuses an existing report snapshot when reportId is provided and handles Resend failure gracefully` | Verifies `reportId` lookup reuses the existing `audit_reports` row without duplicating it, and Resend `403` failure still saves the lead with `email_status: "failed"` and returns `201` with `shareUrl`. |
-| 3 | `silently short-circuits honeypot submissions without touching DB or Resend, and validates 400 / 413 / 429 / 503` | Verifies non-empty `website` honeypot returns HTTP `200` with zero DB/Resend calls, invalid email returns `400`, >32 KB UTF-8 body returns `413`, 6th submission/hr returns `429` + `Retry-After`, and missing `DATABASE_URL` returns `503`. |
+| 3 | `silently short-circuits honeypot submissions without touching DB or Resend, and validates 400 / 413 / 429 / 503` | Verifies non-empty `website` honeypot returns HTTP `200` with zero DB/Resend calls, invalid email returns `400`, >32 KB UTF-8 body returns `413`, 6th submission/hr returns `429` + `Retry-After` without inserting `audit_reports` or calling Resend, and missing `DATABASE_URL` returns `503`. |
+| 4 | `blocks Host / X-Forwarded-Host phishing injection in Resend emails and fails closed without canonical origin in production` | Verifies untrusted non-loopback `Host`/`X-Forwarded-Host` without `NEXT_PUBLIC_APP_URL` fails closed (`503`) before DB/Resend, and configured `NEXT_PUBLIC_APP_URL` (trailing slash stripped) prevents spoofed host injection in Resend emails. |
+
+### 16. `src/lib/http/request.test.ts` (5 Tests — Share URL Origin Validation)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `prefers NEXT_PUBLIC_APP_URL, strips trailing slashes and paths, and ignores untrusted request origins` | Verifies `NEXT_PUBLIC_APP_URL` overrides untrusted request origins and strips trailing slashes and paths cleanly. |
+| 2 | `rejects non-http(s) and credential-bearing NEXT_PUBLIC_APP_URL values without falling back to requestUrl` | Verifies `javascript:`, `ftp:`, `ws:`, credential-bearing, and malformed `NEXT_PUBLIC_APP_URL` values throw `ShareUrlError` instead of falling back to untrusted request headers. |
+| 3 | `falls back to trusted Vercel deployment host env vars when NEXT_PUBLIC_APP_URL is unset` | Verifies `VERCEL_PROJECT_PRODUCTION_URL` and `VERCEL_URL` take precedence over `requestUrl` when `NEXT_PUBLIC_APP_URL` is unset. |
+| 4 | `fails closed in production for untrusted non-loopback request origins while allowing loopback` | Verifies non-loopback request origins fail closed with `ShareUrlError` in `NODE_ENV=production` while `localhost` loopback remains allowed. |
+| 5 | `rejects non-http(s) request URLs in any environment` | Verifies non-`http:`/`https:` request URLs are rejected across all environments. |

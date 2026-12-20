@@ -69,11 +69,11 @@ export async function sendReportEmail(
   const from = sanitizeHeaderText(
     env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL,
   );
-  const client = deps.clientFactory
-    ? deps.clientFactory(apiKey)
-    : new Resend(apiKey);
 
   try {
+    const client = deps.clientFactory
+      ? deps.clientFactory(apiKey)
+      : new Resend(apiKey);
     const response = await client.emails.send(
       {
         from,

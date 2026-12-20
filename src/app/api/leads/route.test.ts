@@ -306,8 +306,11 @@ describe("POST /api/leads route handler", () => {
 
     // 4. Rate limit -> 429
     let count = 0;
+    let resendCallsWhileTesting = 0;
+    let reportInsertCallsDuringRateLimit = 0;
     fetchMock.mockImplementation(async (url, init) => {
       if (String(url).includes("api.resend.com")) {
+        resendCallsWhileTesting += 1;
         return new Response(JSON.stringify({ id: "re_msg_rl" }), {
           status: 200,
           headers: { "content-type": "application/json" },
@@ -328,6 +331,9 @@ describe("POST /api/leads route handler", () => {
         );
       }
       if (parsed.query.includes("INSERT INTO audit_reports")) {
+        if (count > LEADS_RATE_LIMIT_MAX_REQUESTS) {
+          reportInsertCallsDuringRateLimit += 1;
+        }
         return new Response(
           JSON.stringify({
             rows: [
@@ -362,6 +368,7 @@ describe("POST /api/leads route handler", () => {
       expect(okRes.status).toBe(201);
     }
 
+    const resendBeforeLimit = resendCallsWhileTesting;
     const limitedRes = await POST(
       makeLeadRequest(
         { email: "user@example.com", workload: { lines: [VALID_LINE] } },
@@ -374,6 +381,8 @@ describe("POST /api/leads route handler", () => {
       ok: false,
       code: "RATE_LIMITED",
     });
+    expect(resendCallsWhileTesting).toBe(resendBeforeLimit);
+    expect(reportInsertCallsDuringRateLimit).toBe(0);
 
     // 5. Missing DATABASE_URL -> 503
     vi.stubEnv("DATABASE_URL", "");
@@ -388,5 +397,111 @@ describe("POST /api/leads route handler", () => {
       ok: false,
       code: "DATABASE_UNAVAILABLE",
     });
+  });
+
+  it("blocks Host / X-Forwarded-Host phishing injection in Resend emails and fails closed without canonical origin in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Untrusted request URL + missing NEXT_PUBLIC_APP_URL in production -> 503 before DB/Resend
+    const untrustedHostReq = new Request("https://evil-phishing.example/api/leads", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "203.0.113.105",
+        host: "evil-phishing.example",
+        "x-forwarded-host": "evil-phishing.example",
+      },
+      body: JSON.stringify({
+        email: "victim@example.com",
+        workload: { lines: [VALID_LINE] },
+      }),
+    });
+    const blockedRes = await POST(untrustedHostReq);
+    expect(blockedRes.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // With NEXT_PUBLIC_APP_URL configured (even with trailing slash), spoofed Host/X-Forwarded-Host are ignored
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://tokentrim.example.com/");
+    let capturedEmailHtml = "";
+    let capturedEmailText = "";
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).includes("api.resend.com")) {
+        const emailBody = JSON.parse(String(init?.body)) as {
+          html: string;
+          text: string;
+        };
+        capturedEmailHtml = emailBody.html;
+        capturedEmailText = emailBody.text;
+        return new Response(JSON.stringify({ id: "re_msg_safe" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      const parsed = JSON.parse(String(init?.body)) as {
+        query: string;
+        params: unknown[];
+      };
+      if (parsed.query.includes("INSERT INTO api_rate_limits")) {
+        return new Response(
+          JSON.stringify({
+            rows: [["1"]],
+            fields: [{ name: "request_count", dataTypeID: 23 }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (parsed.query.includes("INSERT INTO audit_reports")) {
+        return new Response(
+          JSON.stringify({
+            rows: [
+              [
+                String(parsed.params[0]),
+                "2026-12-20 09:20:00.000+00",
+                String(parsed.params[1]),
+              ],
+            ],
+            fields: [
+              { name: "id", dataTypeID: 25 },
+              { name: "created_at", dataTypeID: 1184 },
+              { name: "pricing_checked_at", dataTypeID: 25 },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ rows: [], fields: [] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    const safeRes = await POST(
+      new Request("https://evil-phishing.example/api/leads", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.106",
+          host: "evil-phishing.example",
+          "x-forwarded-host": "evil-phishing.example",
+        },
+        body: JSON.stringify({
+          email: "victim@example.com",
+          workload: { lines: [VALID_LINE] },
+        }),
+      }),
+    );
+    expect(safeRes.status).toBe(201);
+    const safePayload = await safeRes.json();
+    expect(safePayload.shareUrl).toBe(
+      `https://tokentrim.example.com/r/${safePayload.reportId}`,
+    );
+    expect(capturedEmailHtml).toContain(safePayload.shareUrl);
+    expect(capturedEmailText).toContain(safePayload.shareUrl);
+    expect(capturedEmailHtml).not.toContain("evil-phishing.example");
+    expect(capturedEmailText).not.toContain("evil-phishing.example");
   });
 });

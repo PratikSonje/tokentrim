@@ -272,4 +272,31 @@ describe("POST /api/reports route handler", () => {
       code: "DATABASE_UNAVAILABLE",
     });
   });
+
+  it("fails closed in production when NEXT_PUBLIC_APP_URL is unset and request host is untrusted", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      new Request("https://evil-phishing.example/api/reports", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.15",
+          host: "evil-phishing.example",
+          "x-forwarded-host": "evil-phishing.example",
+        },
+        body: JSON.stringify({ lines: [VALID_LINE] }),
+      }),
+    );
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      code: "DATABASE_UNAVAILABLE",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

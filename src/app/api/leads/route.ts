@@ -3,9 +3,9 @@ import { z } from "zod";
 import { checkAndConsumeApiRateLimit, getSql, hasDatabaseUrl } from "@/lib/db";
 import { buildReportEmail, sendReportEmail } from "@/lib/email";
 import {
-  buildShareUrl,
   extractClientIp,
   readJsonBodyWithByteLimit,
+  resolveShareOrigin,
 } from "@/lib/http/request";
 import { hashVisitorIp } from "@/lib/intake";
 import {
@@ -157,6 +157,17 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  let shareOrigin: string;
+  try {
+    shareOrigin = resolveShareOrigin(request.url);
+  } catch {
+    return jsonError({
+      ok: false,
+      code: "DATABASE_UNAVAILABLE",
+      message: "Shareable report links are not configured on this server.",
+    });
+  }
+
   const parsed = leadRequestSchema.safeParse(bodyResult.body);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
@@ -259,7 +270,7 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const shareUrl = buildShareUrl(snapshot.id, request.url);
+  const shareUrl = `${shareOrigin}/r/${encodeURIComponent(snapshot.id)}`;
   const savingsBand = snapshot.result.ctaTier;
   const monthlySavingsUsd = Number(snapshot.result.totalSavings.toFixed(2));
 
