@@ -1,6 +1,10 @@
+import { getSql, hasDatabaseUrl } from "@/lib/db";
 import {
+  createPostgresIntakeGuardStore,
+  getDefaultIntakeGuardStore,
   processWorkloadIntake,
   type IntakeErrorCode,
+  type IntakeGuardStore,
   type IntakeResult,
 } from "@/lib/intake";
 import { createGeminiIntakeClient } from "@/lib/intake/gemini-client";
@@ -16,6 +20,7 @@ const ERROR_STATUS_MAP: Record<IntakeErrorCode, number> = {
   UPSTREAM_ERROR: 502,
   AI_DISABLED: 503,
   AI_UNCONFIGURED: 503,
+  GUARD_UNAVAILABLE: 503,
   UPSTREAM_TIMEOUT: 504,
 };
 
@@ -73,6 +78,21 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  let guardStore: IntakeGuardStore;
+  if (hasDatabaseUrl()) {
+    guardStore = createPostgresIntakeGuardStore(getSql());
+  } else if (process.env.NODE_ENV === "production") {
+    return toJsonResponse({
+      ok: false,
+      fallbackToManual: true,
+      code: "GUARD_UNAVAILABLE",
+      message:
+        "AI intake persistence is not configured on this server. Please use the manual workload form below.",
+    });
+  } else {
+    guardStore = getDefaultIntakeGuardStore();
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
   const result = await processWorkloadIntake(
     {
@@ -81,6 +101,7 @@ export async function POST(request: Request): Promise<Response> {
     },
     {
       geminiClient: createGeminiIntakeClient(apiKey),
+      guardStore,
     },
   );
 

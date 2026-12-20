@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 export interface DailySpendState {
   spentMicrodollars: number;
@@ -37,7 +37,7 @@ export interface BudgetReconcileInput {
 
 /**
  * Persistence boundary for per-IP rate limiting and the daily LLM spend/request cap.
- * Day 3 ships an in-memory store; Day 4 swaps in Neon Postgres (`daily_llm_spend`, `ip_rate_limits`).
+ * Supports Neon Postgres in production and an in-memory store for tests/local fallback.
  */
 export interface IntakeGuardStore {
   checkAndConsumeIpRateLimit(
@@ -47,12 +47,17 @@ export interface IntakeGuardStore {
   reconcileDailySpend(input: BudgetReconcileInput): Promise<void>;
 }
 
-const EPHEMERAL_FALLBACK_SALT = randomBytes(32).toString("hex");
-
+/**
+ * Hashes visitor IPs with HMAC-SHA256 when `secret` is configured, or plain SHA-256
+ * otherwise so raw IPs are never stored while remaining consistent across serverless invocations.
+ */
 export function hashVisitorIp(ip: string, secret?: string): string {
   const normalizedIp = ip.trim() || "unknown";
-  const key = secret && secret.trim().length > 0 ? secret.trim() : EPHEMERAL_FALLBACK_SALT;
-  return createHmac("sha256", key).update(normalizedIp).digest("hex");
+  const key = secret?.trim() ?? "";
+  if (key.length > 0) {
+    return createHmac("sha256", key).update(normalizedIp).digest("hex");
+  }
+  return createHash("sha256").update(normalizedIp).digest("hex");
 }
 
 export function getUtcDateKey(nowMs: number): string {

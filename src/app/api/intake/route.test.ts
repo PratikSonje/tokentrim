@@ -15,6 +15,8 @@ function makeJsonRequest(body: unknown, ip = "198.51.100.99"): Request {
 
 describe("POST /api/intake route handler", () => {
   beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("GEMINI_API_KEY", "test-route-secret-key");
     vi.stubEnv("AI_INTAKE_ENABLED", "true");
     vi.stubEnv("IP_HASH_SECRET", "test-route-ip-salt");
@@ -305,5 +307,58 @@ describe("POST /api/intake route handler", () => {
       fallbackToManual: true,
       code: "INVALID_AI_OUTPUT",
     });
+  });
+
+  it("fails closed with 503 when DATABASE_URL is missing in production and never falls back to in-memory counters", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DATABASE_URL", "");
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeJsonRequest({ text: "40k chats on gpt-6.3-astra" }, "203.0.113.56"),
+    );
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      fallbackToManual: true,
+      code: "GUARD_UNAVAILABLE",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses PostgresIntakeGuardStore when DATABASE_URL is configured and fails closed with 503 on DB error", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(
+      "DATABASE_URL",
+      "postgresql://neondb_owner:supersecret@ep-mock.us-east-1.aws.neon.tech/neondb?sslmode=require",
+    );
+
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes("neon.tech")) {
+        throw new Error("Simulated Neon outage for supersecret");
+      }
+      throw new Error("Gemini should not be called when DB guard fails");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      makeJsonRequest({ text: "40k chats on gpt-6.3-astra" }, "203.0.113.57"),
+    );
+
+    expect(res.status).toBe(503);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain("supersecret");
+    expect(JSON.parse(bodyText)).toMatchObject({
+      ok: false,
+      fallbackToManual: true,
+      code: "GUARD_UNAVAILABLE",
+    });
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("generativelanguage.googleapis.com"),
+      ),
+    ).toBe(false);
   });
 });

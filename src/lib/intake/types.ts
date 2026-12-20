@@ -51,6 +51,7 @@ export type IntakeErrorCode =
   | "INPUT_TOO_LONG"
   | "AI_DISABLED"
   | "AI_UNCONFIGURED"
+  | "GUARD_UNAVAILABLE"
   | "RATE_LIMITED"
   | "DAILY_CAP_REACHED"
   | "UPSTREAM_TIMEOUT"

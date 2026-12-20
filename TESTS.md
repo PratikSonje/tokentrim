@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (37 Tests Across 9 Files)
+## Test Inventory (44 Tests Across 10 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -76,7 +76,7 @@ npm test
 | 6 | `enforces 2,000-char input cap, 10/hr hashed-IP rate limit, $5/day microdollar cap, and global daily request cap` | Verifies `INPUT_TOO_LONG` (`> 2,000` chars), `10/hr/IP` HMAC-hashed-IP rate limiting (`RATE_LIMITED`), post-call microdollar reconciliation, `$5.00/day` (`5_000_000` microdollars) cap, and `500/day` request cap (`DAILY_CAP_REACHED`). |
 | 7 | `rejects empty/rejected extractions and fabricated all-9-inferred fallback rows while allowing short grounded inputs` | Verifies `rejected: true`, `lines: []`, and all-9-fields-inferred `"Fallback workload"` responses return `INVALID_AI_OUTPUT` (`fallbackToManual: true`), while a short grounded input (`label` not inferred) succeeds. |
 
-### 7. `src/app/api/intake/route.test.ts` (4 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
+### 7. `src/app/api/intake/route.test.ts` (6 Tests — `POST /api/intake` Route Handler & Gemini Fetch Client)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
@@ -84,6 +84,8 @@ npm test
 | 2 | `returns 400 on malformed JSON, >2000-char text, or >16KB UTF-8 body and 503 when kill-switch is off or blank` | Verifies HTTP `400` for malformed JSON (`INVALID_REQUEST`), `> 2,000` chars (`INPUT_TOO_LONG`), and multi-byte UTF-8 bodies `> 16,384` bytes (`INPUT_TOO_LONG`), plus `503` when `AI_INTAKE_ENABLED` is `"false"` or blank (`AI_DISABLED`) with zero `fetch` calls. |
 | 3 | `returns 429 with Retry-After after 10 hourly requests per IP and 502 without leaking secrets on upstream failure` | Verifies HTTP `429` + `Retry-After` header on the 11th request from the same IP and HTTP `502` (`UPSTREAM_ERROR`) with zero leaked `GEMINI_API_KEY` on upstream 500 failure. |
 | 4 | `returns 422 fallback on empty/rejected Gemini output or all-9-fields-inferred fallback rows` | Verifies HTTP `422` (`INVALID_AI_OUTPUT`, `fallbackToManual: true`) when Gemini returns `{ rejected: true, lines: [] }` or a fabricated all-9-fields-inferred `"Fallback workload"` row. |
+| 5 | `fails closed with 503 when DATABASE_URL is missing in production and never falls back to in-memory counters` | Verifies `NODE_ENV=production` with missing `DATABASE_URL` returns HTTP `503` (`GUARD_UNAVAILABLE`, `fallbackToManual: true`) with zero Gemini calls. |
+| 6 | `uses PostgresIntakeGuardStore when DATABASE_URL is configured and fails closed with 503 on DB error` | Verifies `POST /api/intake` routes through `PostgresIntakeGuardStore` when `DATABASE_URL` is configured, fails closed with `503` (`GUARD_UNAVAILABLE`) on DB failure, and never leaks credentials or calls Gemini. |
 
 ### 8. `src/lib/intake/client.test.ts` (3 Tests — Client-Side Intake State & HTTP Fallback Mapping)
 
@@ -101,3 +103,13 @@ npm test
 | 2 | `flags qualifying upgrade alternatives when current model fails quality bar and none of topOptions isRecommended` | Verifies `hasQualifyingUpgradeAlternativesOnly` flags unqualified-model cases (e.g. `gpt-6-luna` under `must stay frontier`) and returns `false` when a recommendation exists. |
 | 3 | `detects caching disclosure eligibility (including top-option caching like deepseek-flash) and formats CTA bands` | Verifies `shouldShowCachingAssumption` triggers when `topOptions` apply caching (e.g. `deepseek-flash`), checks `formatUsd`, and verifies all 3 `ctaTier` shell copy bands. |
 | 4 | `does not trigger caching disclosure on a batch-only workload when repeatedPrefixShare is 0` | Verifies `shouldShowCachingAssumption` returns `false` on a batch-only workload (`repeatedPrefixShare: 0`, `deferrableShare: 50`) even though `topOptions` have `selfServeMonthlySpend < standardMonthlySpend`. |
+
+### 10. `src/lib/intake/postgres-guard-store.test.ts` (5 Tests — Postgres Intake Guard Store & Scoped API Rate Limiter)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `enforces the 10/hr per-IP limit using atomic upserts and SHA-256 hashed IPs` | Verifies `hashVisitorIp` produces 64-char SHA-256 digests without raw IPs, enforces 10/hr per-IP caps via atomic `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` on `intake_rate_limits`, returns `retryAfterSeconds`, and resets on the next hourly window. |
+| 2 | `enforces the 500/day request cap atomically without exceeding maxDailyRequests` | Runs concurrent `Promise.all` reservations near `DAILY_GLOBAL_REQUEST_CAP = 500` against `intake_daily_usage` and verifies exactly the remaining slots succeed while excess calls fail with `reason: "request_cap"`. |
+| 3 | `enforces the $5/day USD budget cap and reconciles actual spend post-call` | Verifies worst-case reservation in USD, post-call `reconcileDailySpend` adjustment, and `reason: "spend_cap"` rejection once adding worst-case spend would exceed `$5.00/day`. |
+| 4 | `fails closed on DB errors and malformed query results so Gemini is never called` | Verifies `PostgresIntakeGuardStore` rejects on SQL errors/malformed rows and `processWorkloadIntake` fails closed (`GUARD_UNAVAILABLE`, `fallbackToManual: true`) without leaking credentials or calling Gemini. |
+| 5 | `supports scoped api_rate_limits for reports and leads` | Verifies `checkAndConsumeApiRateLimit` isolates `reports` and `leads` scopes in `api_rate_limits` and enforces per-scope limits. |

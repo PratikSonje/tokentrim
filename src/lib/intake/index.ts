@@ -36,6 +36,10 @@ export {
   hashVisitorIp,
   type IntakeGuardStore,
 } from "./guard-store";
+export {
+  PostgresIntakeGuardStore,
+  createPostgresIntakeGuardStore,
+} from "./postgres-guard-store";
 
 const taskTypeTuple = TASK_TYPES as unknown as [TaskType, ...TaskType[]];
 const qualityTuple = QUALITY_REQUIREMENTS as unknown as [
@@ -149,12 +153,23 @@ export async function processWorkloadIntake(
   }
 
   const ipHash = hashVisitorIp(input.clientIp, env.IP_HASH_SECRET);
-  const rateLimit = await guardStore.checkAndConsumeIpRateLimit({
-    ipHash,
-    nowMs,
-    windowMs: INTAKE_RATE_LIMIT_WINDOW_MS,
-    maxRequests: INTAKE_RATE_LIMIT_MAX_REQUESTS,
-  });
+  let rateLimit;
+  try {
+    rateLimit = await guardStore.checkAndConsumeIpRateLimit({
+      ipHash,
+      nowMs,
+      windowMs: INTAKE_RATE_LIMIT_WINDOW_MS,
+      maxRequests: INTAKE_RATE_LIMIT_MAX_REQUESTS,
+    });
+  } catch {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      code: "GUARD_UNAVAILABLE",
+      message:
+        "AI intake safety checks are temporarily unavailable. Please use the manual workload form below.",
+    };
+  }
 
   if (!rateLimit.allowed) {
     return {
@@ -168,12 +183,23 @@ export async function processWorkloadIntake(
   }
 
   const utcDate = getUtcDateKey(nowMs);
-  const budgetReservation = await guardStore.reserveDailyBudget({
-    utcDate,
-    worstCaseMicrodollars: WORST_CASE_RESERVE_MICRODOLLARS,
-    maxDailyMicrodollars: DAILY_LLM_SPEND_CAP_MICRODOLLARS,
-    maxDailyRequests: DAILY_GLOBAL_REQUEST_CAP,
-  });
+  let budgetReservation;
+  try {
+    budgetReservation = await guardStore.reserveDailyBudget({
+      utcDate,
+      worstCaseMicrodollars: WORST_CASE_RESERVE_MICRODOLLARS,
+      maxDailyMicrodollars: DAILY_LLM_SPEND_CAP_MICRODOLLARS,
+      maxDailyRequests: DAILY_GLOBAL_REQUEST_CAP,
+    });
+  } catch {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      code: "GUARD_UNAVAILABLE",
+      message:
+        "AI intake budget guard is temporarily unavailable. Please use the manual workload form below.",
+    };
+  }
 
   if (!budgetReservation.allowed) {
     return {
@@ -223,11 +249,15 @@ export async function processWorkloadIntake(
       response.usage.promptTokens * GEMINI_INPUT_MICRODOLLARS_PER_TOKEN +
         response.usage.candidateTokens * GEMINI_OUTPUT_MICRODOLLARS_PER_TOKEN,
     );
-    await guardStore.reconcileDailySpend({
-      utcDate,
-      reservedMicrodollars: WORST_CASE_RESERVE_MICRODOLLARS,
-      actualMicrodollars,
-    });
+    try {
+      await guardStore.reconcileDailySpend({
+        utcDate,
+        reservedMicrodollars: WORST_CASE_RESERVE_MICRODOLLARS,
+        actualMicrodollars,
+      });
+    } catch {
+      console.warn("[intake] Daily spend reconciliation failed; keeping worst-case reservation.");
+    }
   }
 
   let parsedJson: unknown;
