@@ -73,3 +73,33 @@
    - I fixed it in 3 places (`e437e00`): told Gemini to return `rejected: true` with an empty list on bad text, made the server return `422` when `rejected` is true, the list is empty, or all 9 fields are guessed, and stopped the UI from replacing existing rows unless at least 1 valid row comes back.
 3. **Small console warning:** `/favicon.ico` returns a harmless 404 (easy to add an icon on Day 5).
 **Tomorrow:** Day 4 — confirm green GitHub Actions CI on `main`, then start Day 4 (Neon Postgres, real email, lead saving, and `/r/[id]` share links).
+
+## Day 4
+2026-12-20
+**Hours worked:** 2 hours
+**Shipped today:**
+- Connected Neon Postgres (`@neondatabase/serverless`) with an idempotent `db/schema.sql` and `npm run db:migrate` script (`scripts/migrate.mjs`), creating 5 tables: `intake_rate_limits`, `api_rate_limits`, `intake_daily_usage`, `audit_reports` (zero personal data), and `leads`.
+- Replaced Day 3's in-memory intake counters with `PostgresIntakeGuardStore` using atomic Postgres upserts and hashed IPs, failing closed with `503` in production if `DATABASE_URL` is missing (`1b1dccd`).
+- Built `POST /api/reports` and the public read-only `/r/[id]` share page (`7390364`): the server recalculates all savings from scratch (never trusting browser totals), enforces a 32 KB body cap and 20 reports/hour IP limit, sets `noindex, nofollow`, keeps personal data completely out of `/r/[id]`, and shows a clean 404 screen for unknown IDs.
+- Added Resend email delivery (`src/lib/email/`) and `POST /api/leads` (`de9aeaf`) with a fail-closed `EMAIL_DELIVERY_ENABLED` switch, HTML-escaped email templates, a hidden `website` honeypot, and a 5/hour IP limit. Even if email is turned off or fails, the lead and `/r/[id]` snapshot still save cleanly.
+- Replaced the two disabled Day 4 placeholder buttons on the Results dashboard with real "Copy shareable report link" and inline email/lead capture actions.
+- Ran a fresh-chat security review (`714ab7e`) and fixed mobile email formatting (`110f289`), ending Day 4 with 65 passing tests across 16 files and 5 commits (`1b1dccd..110f289`), all green on GitHub Actions CI.
+- `lint`, `type-check`, `65` tests (`16` files), `build`, and GitHub Actions CI are green on `110f289`.
+- Live tested Neon Postgres persistence, `/r/[id]` in Incognito, `/r/does-not-exist-123` 404 page, real Resend email on mobile + desktop, and `EMAIL_DELIVERY_ENABLED=false` graceful fallback.
+**Learned:**
+- Doing a code review in a fresh chat catches real bugs the builder chat misses, like unsafe share-link domains and checks running in the wrong order.
+- Always open real test emails on a real phone — the cards looked fine in code, but the phone screen caught them overflowing off the page.
+- `localhost:3000` only works on the laptop running the app, so tapping an email link on a phone cannot reach it until the app is live on a real URL.
+- Never trust dollar numbers sent from the browser; recomputing savings on the server keeps shared links honest.
+- Keeping personal info (`leads`) in a separate table from public reports (`audit_reports`) makes it impossible for a shared `/r/[id]` link to leak an email address.
+- Safe fallbacks matter: turning `EMAIL_DELIVERY_ENABLED=false` still saves the report and gives the user a working `/r/[id]` link without crashing.
+**Stuck on:**
+1. **Neon org managed by Vercel:**
+   - Neon would not let me create a project inside my Vercel-managed organization, so I switched out of it to create the `tokentrim` database and grab both the pooled (`DATABASE_URL`) and direct (`DIRECT_URL`) links.
+2. **Share-link origin safety & check order (`714ab7e`):**
+   - Fresh-chat code review found that `buildShareUrl` could accept unsafe origins or untrusted request hosts in production and ran after writing to Postgres. I added strict `http:`/`https:` origin checks (`resolveShareOrigin`) that fail closed in production, ran the check before any DB write or email send, and moved `new Resend(apiKey)` inside `try/catch`.
+3. **Email cards overflowed on mobile & dropped zeros (`110f289`):**
+   - When I opened the real Resend email on my phone, the 3 side-by-side summary cards went past the right edge of the screen, the button arrow wrapped onto its own line, and numbers like `$2,675.2/mo` dropped trailing zeros. I updated `report-email.ts` to stack cleanly on small screens and format all money to 2 decimals (`$2,675.20/mo`).
+4. **Phone email link showed "This site can't be reached":**
+   - Tapping the email button on my phone failed because `NEXT_PUBLIC_APP_URL` is `http://localhost:3000` during local testing. Opening the same `/r/[id]` link on my laptop loaded the full interactive report cleanly; Day 5's Vercel deploy will make phone links work everywhere.
+**Tomorrow:** Day 5 — deploy to Vercel with real production env vars, polish small rough edges (like `/favicon.ico`), and run final live production checks.
