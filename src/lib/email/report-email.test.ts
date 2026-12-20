@@ -39,4 +39,59 @@ describe("buildReportEmail", () => {
     expect(built.text).toContain("Self-serve API savings (Levers 1-4):");
     expect(built.text).toContain("+ Meterline 20% committed capacity total savings:");
   });
+
+  it("uses mobile-safe stacked layout, non-breaking button arrow, and consistent 2-decimal currency formatting", () => {
+    const baseResult = calculateWorkloadCost([
+      {
+        id: "l1",
+        label: "Support chat",
+        modelId: "gpt-6.3-astra",
+        requestsPerMonth: 40_000,
+        avgInputTokens: 1_800,
+        avgOutputTokens: 350,
+        taskType: "chat",
+        qualityRequirement: "good enough is fine",
+        repeatedPrefixShare: 65,
+        deferrableShare: 0,
+      },
+    ]);
+
+    // Override dollar totals with values that previously dropped trailing zeros (e.g. .2 / .4 / .0)
+    const resultWithTrailingZeroDecimals = {
+      ...baseResult,
+      baselineSpend: 3_000,
+      selfServeSavings: 2_000.5,
+      selfServeOptimisedSpend: 999.5,
+      totalSavings: 2_675.2,
+      optimisedSpend: 324.8,
+      annualSavings: 32_102.4,
+    };
+
+    const built = buildReportEmail({
+      result: resultWithTrailingZeroDecimals,
+      shareUrl: "https://tokentrim.example.com/r/abc123_XYZ_long_report_id",
+      pricingCheckedAt: PRICING_CHECKED_DATE,
+    });
+
+    // Consistent 2-decimal formatting across subject, HTML, and plain text
+    expect(built.subject).toContain("$2,675.20/mo");
+    expect(built.subject).toContain("$32,102.40/yr");
+    expect(built.html).toContain("$3,000.00/mo");
+    expect(built.html).toContain("$36,000.00/yr");
+    expect(built.html).toContain("$2,000.50/mo");
+    expect(built.html).toContain("$999.50/mo optimised");
+    expect(built.html).toContain("$2,675.20/mo");
+    expect(built.html).toContain("$32,102.40/yr total");
+    expect(built.text).toContain("$3,000.00/mo ($36,000.00/yr)");
+    expect(built.text).toContain("$2,675.20/mo ($32,102.40/yr)");
+
+    // Mobile-safe layout without 3-column squeeze or nowrap overflow
+    expect(built.html).toContain('name="viewport"');
+    expect(built.html).toContain("@media only screen and (max-width: 600px)");
+    expect(built.html).toContain("max-width: 600px");
+    expect(built.html).not.toContain("width: 33.33%");
+    expect(built.html).not.toContain("white-space: nowrap");
+    expect(built.html).toContain("overflow-wrap: anywhere");
+    expect(built.html).toContain("View Full Interactive Report&nbsp;&rarr;");
+  });
 });

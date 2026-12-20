@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (64 Tests Across 16 Files)
+## Test Inventory (65 Tests Across 16 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -131,11 +131,12 @@ npm test
 | 3 | `enforces hourly IP rate limit (429) and fails closed (503) when DATABASE_URL is missing or DB errors` | Verifies HTTP `429` + `Retry-After` after 20 reports/hour/IP and HTTP `503` (`DATABASE_UNAVAILABLE`) when `DATABASE_URL` is missing or Neon queries fail, with zero leaked secrets. |
 | 4 | `fails closed in production when NEXT_PUBLIC_APP_URL is unset and request host is untrusted` | Verifies `POST /api/reports` returns HTTP `503` before touching Postgres when `NODE_ENV=production`, `NEXT_PUBLIC_APP_URL` is unset, and `Host`/`X-Forwarded-Host` is non-loopback. |
 
-### 13. `src/lib/email/report-email.test.ts` (1 Test — Report Email HTML/Text Builder)
+### 13. `src/lib/email/report-email.test.ts` (2 Tests — Report Email HTML/Text Builder)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
 | 1 | `HTML-escapes user-supplied name, company, and workload labels and sanitizes CRLF headers` | Verifies `buildReportEmail` escapes `<script>`, quotes, and ampersands in `name`, `company`, and workload `label`, strips CRLF from headers/subjects, includes `/r/[id]` URL and dollar figures, and generates a plain-text fallback. |
+| 2 | `uses mobile-safe stacked layout, non-breaking button arrow, and consistent 2-decimal currency formatting` | Verifies fixed 2-decimal currency formatting (`$2,675.20/mo`, `$32,102.40/yr`), single-column stacked KPI/recommendation layout without `width: 33.33%` or `white-space: nowrap`, `@media only screen and (max-width: 600px)` rules, `overflow-wrap: anywhere`, and `View Full Interactive Report&nbsp;&rarr;`. |
 
 ### 14. `src/lib/email/resend-client.test.ts` (3 Tests — Resend Email Delivery Client)
 
