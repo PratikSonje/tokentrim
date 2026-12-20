@@ -1,3 +1,20 @@
+export function buildShareUrl(id: string, requestUrl: string): string {
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  let origin: string;
+
+  if (configuredAppUrl) {
+    try {
+      origin = new URL(configuredAppUrl).origin;
+    } catch {
+      origin = new URL(requestUrl).origin;
+    }
+  } else {
+    origin = new URL(requestUrl).origin;
+  }
+
+  return `${origin}/r/${encodeURIComponent(id)}`;
+}
+
 export function extractClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {

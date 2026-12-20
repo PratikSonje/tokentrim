@@ -1,5 +1,9 @@
 import { checkAndConsumeApiRateLimit, getSql, hasDatabaseUrl } from "@/lib/db";
-import { extractClientIp, readJsonBodyWithByteLimit } from "@/lib/http/request";
+import {
+  buildShareUrl,
+  extractClientIp,
+  readJsonBodyWithByteLimit,
+} from "@/lib/http/request";
 import { hashVisitorIp } from "@/lib/intake";
 import { createReportSnapshot, ReportValidationError } from "@/lib/reports";
 
@@ -44,23 +48,6 @@ function jsonError(body: ReportsFailureBody): Response {
     status: ERROR_STATUS_MAP[body.code],
     headers,
   });
-}
-
-function buildShareUrl(id: string, requestUrl: string): string {
-  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  let origin: string;
-
-  if (configuredAppUrl) {
-    try {
-      origin = new URL(configuredAppUrl).origin;
-    } catch {
-      origin = new URL(requestUrl).origin;
-    }
-  } else {
-    origin = new URL(requestUrl).origin;
-  }
-
-  return `${origin}/r/${encodeURIComponent(id)}`;
 }
 
 export async function POST(request: Request): Promise<Response> {

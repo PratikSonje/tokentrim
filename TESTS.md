@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (50 Tests Across 12 Files)
+## Test Inventory (57 Tests Across 15 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -129,3 +129,25 @@ npm test
 | 1 | `recomputes savings server-side, ignores tampered client totals, and returns 201 with shareUrl` | Exercises `POST /api/reports` with tampered totals, verifying HTTP `201`, server-computed `result_json`, and `shareUrl` built from `NEXT_PUBLIC_APP_URL`. |
 | 2 | `returns 400 on invalid workload or non-JSON content type and 413 on >32KB UTF-8 payloads` | Verifies HTTP `400` (`INVALID_CONTENT_TYPE`, `INVALID_WORKLOAD`) and HTTP `413` (`PAYLOAD_TOO_LARGE`) on multi-byte UTF-8 payloads exceeding `32,768` bytes. |
 | 3 | `enforces hourly IP rate limit (429) and fails closed (503) when DATABASE_URL is missing or DB errors` | Verifies HTTP `429` + `Retry-After` after 20 reports/hour/IP and HTTP `503` (`DATABASE_UNAVAILABLE`) when `DATABASE_URL` is missing or Neon queries fail, with zero leaked secrets. |
+
+### 13. `src/lib/email/report-email.test.ts` (1 Test — Report Email HTML/Text Builder)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `HTML-escapes user-supplied name, company, and workload labels and sanitizes CRLF headers` | Verifies `buildReportEmail` escapes `<script>`, quotes, and ampersands in `name`, `company`, and workload `label`, strips CRLF from headers/subjects, includes `/r/[id]` URL and dollar figures, and generates a plain-text fallback. |
+
+### 14. `src/lib/email/resend-client.test.ts` (3 Tests — Resend Email Delivery Client)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `fails closed when EMAIL_DELIVERY_ENABLED is unset, blank, or false` | Verifies `isEmailDeliveryEnabled` returns `true` only for `"true"` and returns `{ sent: false, status: "skipped" }` without instantiating Resend otherwise. |
+| 2 | `returns skipped when enabled but RESEND_API_KEY is missing` | Verifies missing/blank `RESEND_API_KEY` returns `{ sent: false, status: "skipped" }` safely. |
+| 3 | `returns sent on success and failed without throwing on Resend error responses or network exceptions` | Verifies `sendReportEmail` passes `AbortSignal.timeout(8000)`, returns `sent` on success, and handles both `{ error }` payloads and thrown exceptions as `{ sent: false, status: "failed" }` without throwing. |
+
+### 15. `src/app/api/leads/route.test.ts` (3 Tests — `POST /api/leads` Route Handler)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `creates snapshot, saves lead with server-computed savings, and emails via Resend on valid workload submit (201)` | Exercises `POST /api/leads` with a workload, verifying server-recomputed `audit_reports` row creation, `leads` persistence with server-computed `savings_band` and `monthly_savings_usd`, and Resend delivery (`emailStatus: "sent"`). |
+| 2 | `reuses an existing report snapshot when reportId is provided and handles Resend failure gracefully` | Verifies `reportId` lookup reuses the existing `audit_reports` row without duplicating it, and Resend `403` failure still saves the lead with `email_status: "failed"` and returns `201` with `shareUrl`. |
+| 3 | `silently short-circuits honeypot submissions without touching DB or Resend, and validates 400 / 413 / 429 / 503` | Verifies non-empty `website` honeypot returns HTTP `200` with zero DB/Resend calls, invalid email returns `400`, >32 KB UTF-8 body returns `413`, 6th submission/hr returns `429` + `Retry-After`, and missing `DATABASE_URL` returns `503`. |

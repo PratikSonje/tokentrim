@@ -4,6 +4,7 @@ import {
   CACHE_PREFIX_HIT_RATE,
   METERLINE_COMMITTED_DISCOUNT,
   type WorkloadCostResult,
+  type WorkloadLineInput,
 } from "@/lib/cost-engine";
 import { CopyReportLinkButton } from "./CopyReportLinkButton";
 import { LeverWaterfall } from "./LeverWaterfall";
@@ -16,11 +17,15 @@ export function ResultsDashboard({
   hasPrefixInput,
   mode = "interactive",
   pricingCheckedAt = PRICING_CHECKED_DATE,
+  workloadLines,
+  calculationId,
 }: {
   result: WorkloadCostResult;
   hasPrefixInput: boolean;
   mode?: "interactive" | "shared";
   pricingCheckedAt?: string;
+  workloadLines?: readonly WorkloadLineInput[];
+  calculationId?: number;
 }) {
   const showCachingDisclosure = shouldShowCachingAssumption(
     result,
@@ -165,7 +170,11 @@ export function ResultsDashboard({
           </div>
         </section>
       ) : (
-        <ResultsCtaShell result={result} />
+        <ResultsCtaShell
+          key={calculationId ?? 0}
+          result={result}
+          workloadLines={workloadLines}
+        />
       )}
     </section>
   );

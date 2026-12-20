@@ -165,7 +165,7 @@ export interface CtaShellCopy {
   description: string;
   primaryActionLabel: string;
   secondaryActionLabel: string | null;
-  day4Notice: string;
+  footerNote: string;
 }
 
 export function getCtaShellCopy(
@@ -180,8 +180,8 @@ export function getCtaShellCopy(
       description: `Self-serve API changes save ${formatUsd(selfServeSavings)}/mo, and Meterline committed capacity plus cross-provider routing unlocks ${formatUsd(totalSavings)}/mo (${formatUsd(totalSavings * 12)}/yr).`,
       primaryActionLabel: "Book Meterline savings call & email report",
       secondaryActionLabel: "Copy shareable report link",
-      day4Notice:
-        "Day 4 backend preview: lead capture, Neon Postgres report snapshots, Resend email delivery, and public /r/[id] share links connect here next.",
+      footerNote:
+        "Save an immutable, privacy-stripped snapshot or receive the breakdown by email.",
     };
   }
 
@@ -190,11 +190,11 @@ export function getCtaShellCopy(
       badge: "Lean workload (< $50/mo savings)",
       title:
         "Your workload is already cost-efficient — get price-drop alerts instead",
-      description: `Total potential savings are ${formatUsd(totalSavings)}/mo (${formatUsd(selfServeSavings)}/mo self-serve). We will not invent fake savings; leave your email when alerts launch to get notified if your workload's token rates drop.`,
+      description: `Total potential savings are ${formatUsd(totalSavings)}/mo (${formatUsd(selfServeSavings)}/mo self-serve). We will not invent fake savings; leave your email to get notified when your workload's token rates drop.`,
       primaryActionLabel: "Tell me when prices drop for my stack",
       secondaryActionLabel: "Copy shareable report link",
-      day4Notice:
-        "Day 4 backend preview: email alert signup, Neon Postgres report snapshots, and /r/[id] share links connect here next.",
+      footerNote:
+        "Save a privacy-stripped snapshot link or opt in to price-drop alerts for your current models.",
     };
   }
 
@@ -204,7 +204,7 @@ export function getCtaShellCopy(
     description: `Self-serve API optimizations save ${formatUsd(selfServeSavings)}/mo, and adding Meterline's 20% committed capacity reaches ${formatUsd(totalSavings)}/mo (${formatUsd(totalSavings * 12)}/yr).`,
     primaryActionLabel: "Save & email my report",
     secondaryActionLabel: "Copy shareable report link",
-    day4Notice:
-      "Day 4 backend preview: Neon Postgres report snapshots, Resend report emails, and privacy-stripped /r/[id] share URLs connect here next.",
+    footerNote:
+      "Save a privacy-stripped /r/[id] link to share with your team or email the summary to yourself.",
   };
 }

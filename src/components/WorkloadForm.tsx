@@ -13,6 +13,7 @@ import {
 import {
   calculateWorkloadCost,
   type WorkloadCostResult,
+  type WorkloadLineInput,
 } from "@/lib/cost-engine";
 import {
   SAMPLE_INTAKE_DESCRIPTION,
@@ -91,6 +92,8 @@ export function WorkloadForm() {
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<{
+    calculationId: number;
+    validatedLines: WorkloadLineInput[];
     result: WorkloadCostResult;
     hasPrefixInput: boolean;
   } | null>(null);
@@ -269,7 +272,12 @@ export function WorkloadForm() {
     const hasPrefixInput = validation.lines.some(
       (line) => line.repeatedPrefixShare > 0 && line.requestsPerMonth >= 2,
     );
-    setAnalysisResult({ result, hasPrefixInput });
+    setAnalysisResult((prev) => ({
+      calculationId: (prev?.calculationId ?? 0) + 1,
+      validatedLines: validation.lines,
+      result,
+      hasPrefixInput,
+    }));
   }
 
   const intakeCharCount = intakeText.length;
@@ -929,6 +937,8 @@ export function WorkloadForm() {
         <ResultsDashboard
           result={analysisResult.result}
           hasPrefixInput={analysisResult.hasPrefixInput}
+          workloadLines={analysisResult.validatedLines}
+          calculationId={analysisResult.calculationId}
         />
       )}
     </div>
