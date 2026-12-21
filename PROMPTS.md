@@ -93,14 +93,14 @@ Any extra key (such as an injected `id` or `extraTopLevelKey`), missing field, o
 2. **Raw Payload & Text Caps (`src/app/api/intake/route.ts`, `src/lib/intake/index.ts`):**
    - Rejects raw request bodies exceeding **`16,384` UTF-8 bytes** (`Buffer.byteLength(rawBody, "utf8")`) before `JSON.parse`.
    - Enforces `intakeRequestSchema` (`z.strictObject({ text })`) with a **`2,000`-character** max on `text` (`400 INPUT_TOO_LONG`).
-3. **Hashed-IP Rate Limiting (`src/lib/intake/guard-store.ts`):**
-   - Enforces **`10` requests/hour per IP** (`INTAKE_RATE_LIMIT_MAX_REQUESTS = 10`), keyed by HMAC-SHA256 (`hashVisitorIp`) using `IP_HASH_SECRET` (falling back to a per-process `randomBytes(32)` salt when unset).
+3. **Hashed-IP Rate Limiting (`src/lib/intake/guard-store.ts`, `src/lib/intake/postgres-guard-store.ts`):**
+   - Enforces **`10` requests/hour per IP** (`INTAKE_RATE_LIMIT_MAX_REQUESTS = 10`), keyed by `hashVisitorIp` (HMAC-SHA-256 with `IP_HASH_SECRET` when configured, or deterministic plain SHA-256 otherwise so hashes stay consistent across serverless invocations without storing raw IPs).
    - Returns HTTP `429 RATE_LIMITED` with a `Retry-After` header, which `src/lib/intake/client.ts` converts into human-readable wait guidance.
-4. **Hard `$5.00/day` Spend Cap + `500/day` Request Cap (`src/lib/intake/types.ts`, `src/lib/intake/index.ts`):**
+4. **Hard `$5.00/day` Spend Cap + `500/day` Request Cap (`src/lib/intake/types.ts`, `src/lib/intake/index.ts`, `src/lib/intake/postgres-guard-store.ts`):**
    - Pre-reserves `WORST_CASE_RESERVE_MICRODOLLARS = 6020` (`Math.ceil(3_000 * 0.3 + 2048 * 2.5)` at Gemini 3.5 Flash-Lite's `$0.30/1M` input and `$2.50/1M` output rates) before calling Gemini.
    - Enforces both `DAILY_LLM_SPEND_CAP_MICRODOLLARS = 5_000_000` (`$5.00/day`) and `DAILY_GLOBAL_REQUEST_CAP = 500` (`500 * 6020 = $3.01/day <= $5.00/day`), returning `429 DAILY_CAP_REACHED` when exhausted.
    - Reconciles actual `usageMetadata` token spend on success; upstream errors and timeouts keep the `6020`-microdollar reservation.
-   - **Day 3 storage boundary:** `getDefaultIntakeGuardStore()` uses an in-memory `Map`-backed `IntakeGuardStore` for Day 3 local verification and is designed to be swapped for atomic Neon Postgres (`daily_llm_spend`, `ip_rate_limits`) on Day 4.
+   - **Persistence & fail-closed boundary (`src/app/api/intake/route.ts`):** Uses `PostgresIntakeGuardStore` (`intake_rate_limits` and `intake_daily_usage` in Neon Postgres) with atomic single-statement upserts whenever `DATABASE_URL` is configured. In production (`NODE_ENV === "production"`), missing `DATABASE_URL` or any DB outage fails closed with `503 GUARD_UNAVAILABLE` and `fallbackToManual: true` without calling Gemini; non-production local/test runs fall back to the `Map`-backed `IntakeGuardStore` when `DATABASE_URL` is unset.
 5. **Privacy & Fallback UX (`src/components/WorkloadForm.tsx`):**
    - A visible privacy notice sits directly beneath the intake textarea warning visitors not to paste confidential info, API keys, or PII.
    - Raw `intakeText` is kept strictly in React state and never saved to `localStorage` (`tokentrim.workload.draft.v1`).
