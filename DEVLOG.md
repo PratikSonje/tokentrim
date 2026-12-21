@@ -36,9 +36,10 @@ Chronological engineering log mapping shipped milestones, key commits, and autom
   - Built `POST /api/leads` and `src/lib/email/` (`buildReportEmail`, `sendReportEmail` via Resend) with honeypot filtering, scoped `5/hr/IP` rate limiting, HTML escaping + CRLF sanitization, mobile-safe stacked email cards, and `resolveShareOrigin` protection against `Host` header injection.
 - **Verification:** `65` tests passing across `16` files; live Neon Postgres and Resend end-to-end tests verified.
 
-## 2026-12-21 — Security Headers, SEO Setup, Comment Cleanup & Final Docs
-- **Key Commits:** `8495422`, `2b9a51a`, `0df43d5` (plus final docs commit)
+## 2026-12-21 — Security Headers, SEO Setup, Comment Cleanup, Final Docs & Vercel Deploy
+- **Key Commits:** `8495422`, `2b9a51a`, `0df43d5`, `6d63f3a` (plus final live-URL wrap-up commit)
 - **Shipped:**
   - Added HTTP security headers and `/api/:path*` `Cache-Control: no-store` in `next.config.ts`, brand `icon.svg`, `sitemap.ts`, `robots.ts` (`/r/` and `/api/` disallowed), static `1200x630` `opengraph-image.tsx` (`next/og`), canonical URL metadata in `layout.tsx`, and mobile responsiveness polish.
-  - Performed a full production comment cleanup across `src/` and `scripts/`, added `sitemap.test.ts` and expanded `robots.test.ts`, organized 5 UI screenshots in `docs/screenshots/`, wrote `ARCHITECTURE.md`, and completed all business/retrospective root docs.
+  - Performed a full production comment cleanup across `src/` and `scripts/`, added `sitemap.test.ts` and expanded `robots.test.ts`, organized 5 UI screenshots in `docs/screenshots/`, wrote `ARCHITECTURE.md`, and completed all business/retrospective root docs (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md`, `RETRO.md`, `BUILD_LOG.md`).
+  - Deployed live to Vercel (`https://tokentrim-ruddy.vercel.app`) and ran production smoke tests verifying Gemini AI intake, Neon Postgres persistence, Incognito `/r/[id]` + 404 screen, SEO routes, and live Resend email opened on mobile.
 - **Verification:** `npm run lint`, `npm run type-check`, `npm test` (**70 tests across 18 files**), and `npm run build` all green.

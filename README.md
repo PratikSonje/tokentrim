@@ -6,7 +6,7 @@
 
 ## Live Demo
 
-- **Production URL:** *Pending Vercel deployment*
+- **Production URL:** https://tokentrim-ruddy.vercel.app
 
 ---
 
@@ -137,8 +137,8 @@ npm run build
 ### Engineering & Technical Docs
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System diagram, data flow, stack rationale, `$5/day` guardrails, and `10k/day` scaling plan
 - [BUILD_LOG.md](./BUILD_LOG.md) — Daily engineering build log
-- [DEVLOG.md](./DEVLOG.md) — Development log *(pending)*
-- [RETRO.md](./RETRO.md) — Build retrospective *(pending)*
+- [DEVLOG.md](./DEVLOG.md) — Commit-anchored engineering changelog across Days 1–5
+- [RETRO.md](./RETRO.md) — Five-question build retrospective and self-ratings
 - [TESTS.md](./TESTS.md) — Full inventory of automated Vitest unit and route tests
 - [PRICING_SOURCES.md](./PRICING_SOURCES.md) — Verified per-token, caching, and batch pricing sources across all 6 providers
 - [MODEL_TIERS.md](./MODEL_TIERS.md) — Task-level quality tier qualifications and benchmark citations
@@ -146,8 +146,8 @@ npm run build
 - [GLOSSARY.md](./GLOSSARY.md) — Canonical product and domain terminology
 
 ### Product & Go-To-Market Docs
-- [GTM.md](./GTM.md) — Go-to-market plan *(pending)*
-- [UNIT_ECONOMICS.md](./UNIT_ECONOMICS.md) — Unit economics & `$1M ARR` math *(pending)*
-- [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md) — Customer discovery interviews *(pending)*
-- [LANDING_COPY.md](./LANDING_COPY.md) — Landing page copy & FAQ *(pending)*
-- [METRICS.md](./METRICS.md) — North Star & instrumentation plan *(pending)*
+- [GTM.md](./GTM.md) — Go-to-market plan for Seed–Series B engineering teams
+- [UNIT_ECONOMICS.md](./UNIT_ECONOMICS.md) — Unit economics, CAC, and `$1M ARR` path
+- [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md) — Customer discovery interviews and product changes
+- [LANDING_COPY.md](./LANDING_COPY.md) — Hero copy, mocked social proof, and 5-question FAQ
+- [METRICS.md](./METRICS.md) — North Star metric, instrumentation plan, and 30-day pivot threshold

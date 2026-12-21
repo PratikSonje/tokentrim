@@ -111,22 +111,23 @@
 - `8495422` — Added HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `X-DNS-Prefetch-Control`, and `Cache-Control: no-store` on `/api/:path*`), the geometric `icon.svg`, `robots.ts` disallowing `/r/` and `/api/`, mobile layout fixes, and `README.md`.
 - `2b9a51a` — Audited deployment & Vercel env readiness (`resolveMetadataBase()` handling `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` cleanly), added `alternates: { canonical: "/" }`, `sitemap.ts` (indexing `/` only), `opengraph-image.tsx` (`1200x630` `ImageResponse` with zero external fetches), cleaned up timeline/narrator comments across `src/` and `scripts/`, and added `sitemap.test.ts` + expanded `robots.test.ts` (`70` passing tests across `18` files).
 - `0df43d5` — Captured and organized 5 product screenshots in `docs/screenshots/`, wrote `ARCHITECTURE.md` (Mermaid diagram, data flow, `$5/day` guardrails, `10k/day` scaling plan), fixed draft wording in `MODEL_TIERS.md`, synced `PROMPTS.md` with Neon Postgres guards, and added Screenshots + 5 Decisions to `README.md`.
-- Authored all remaining root business and reflection deliverables (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md`, `DEVLOG.md`, and `RETRO.md`).
+- `6d63f3a` — Authored all remaining root business and reflection deliverables (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md`, `DEVLOG.md`, and `RETRO.md`).
+- Deployed live to Vercel at `https://tokentrim-ruddy.vercel.app` and verified production end-to-end: Gemini plain-English AI intake, Neon Postgres persistence, Incognito `/r/[id]` share page + `/r/does-not-exist-123` 404 screen, SEO routes (`/sitemap.xml`, `/robots.txt`, `/opengraph-image`, `/icon.svg`), and live Resend email opened on mobile.
 - Verified `npm run lint`, `npm run type-check`, `npm test` (70/70), and `npm run build` all pass cleanly.
 **Learned:**
 - Doing a dedicated read-only audit of all 13 root docs caught subtle drift I had missed earlier—like a draft `"except none? Wait—"` sentence in `MODEL_TIERS.md` and old Day 3 in-memory notes still sitting in `PROMPTS.md`.
 - Writing a self-contained `next/og` `ImageResponse` with pure flexbox and zero external font fetches keeps `next build` fast and deterministic even offline in CI.
 **Stuck on:**
 - Keeping every root doc strictly grounded in real repo files, commit hashes, and exact rubric word counts without leaking local machine paths or leaving stale notes.
-**Tomorrow:** Day 6 — push to GitHub, deploy live to Vercel, run Mobile Lighthouse + incognito end-to-end checks, paste the live URL and demo video into `README.md`, and submit.
+**Tomorrow:** Day 6 — final submission QA check and Google Form submission.
 
 ## Day 6
 2026-12-22
 **Hours worked:** 0
 **Shipped today:**
-- Buffer & submission day placeholder — core engineering build, tests, and documentation completed on Day 5 (`2026-12-21`); reserved for final live-URL QA, Mobile Lighthouse check, and Google Form submission before deadline.
+- Buffer & submission day — core engineering build, tests, live Vercel deployment (`https://tokentrim-ruddy.vercel.app`), and all 13 root docs finished on Day 5 (`2026-12-21`); Day 6 reserved for final Google Form submission check before deadline.
 **Learned:**
-- Leaving Day 6 as a dedicated buffer keeps deployment and submission verification calm instead of rushing last-minute code changes.
+- Leaving Day 6 as a dedicated buffer keeps final verification and submission calm instead of rushing last-minute code changes.
 **Stuck on:**
-- None (awaiting final live deploy & submission).
+- None.
 **Tomorrow:** N/A (submission complete).
