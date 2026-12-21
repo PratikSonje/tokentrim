@@ -33,10 +33,10 @@ export function LineBreakdownSection({
           return (
             <article
               key={line.id}
-              className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm"
+              className="min-w-0 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm sm:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex h-6 items-center rounded-full bg-slate-800 px-2.5 text-xs font-semibold text-slate-200">
                       Line {index + 1}
@@ -190,26 +190,26 @@ export function LineBreakdownSection({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-slate-900/90 p-2 tabular-nums">
-                          <div>
+                        <div className="grid grid-cols-1 gap-2 rounded-lg bg-slate-900/90 p-2 tabular-nums min-[420px]:grid-cols-3 min-[420px]:gap-1.5">
+                          <div className="min-w-0">
                             <p className="text-[10px] text-slate-400">List</p>
-                            <p className="font-medium text-slate-200">
+                            <p className="break-words font-medium text-slate-200">
                               {formatUsd(opt.standardMonthlySpend)}
                             </p>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-[10px] text-slate-400">
                               Self-serve
                             </p>
-                            <p className="font-semibold text-emerald-300">
+                            <p className="break-words font-semibold text-emerald-300">
                               {formatUsd(opt.selfServeMonthlySpend)}
                             </p>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-[10px] text-slate-400">
                               + Meterline
                             </p>
-                            <p className="font-semibold text-cyan-300">
+                            <p className="break-words font-semibold text-cyan-300">
                               {formatUsd(opt.withMeterlineMonthlySpend)}
                             </p>
                           </div>

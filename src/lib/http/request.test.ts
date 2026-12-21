@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ShareUrlError, buildShareUrl, resolveShareOrigin } from "./request";
+import {
+  ShareUrlError,
+  buildShareUrl,
+  resolveMetadataBase,
+  resolveShareOrigin,
+} from "./request";
 
 describe("buildShareUrl and resolveShareOrigin", () => {
   it("prefers NEXT_PUBLIC_APP_URL, strips trailing slashes and paths, and ignores untrusted request origins", () => {
@@ -82,5 +87,27 @@ describe("buildShareUrl and resolveShareOrigin", () => {
         NODE_ENV: "test",
       }),
     ).toThrow(ShareUrlError);
+  });
+});
+
+describe("resolveMetadataBase", () => {
+  it("uses NEXT_PUBLIC_APP_URL when valid, falls back to Vercel host, and never throws when unset or invalid", () => {
+    expect(
+      resolveMetadataBase({
+        NEXT_PUBLIC_APP_URL: "https://tokentrim.example.com/path/",
+      }).toString(),
+    ).toBe("https://tokentrim.example.com/");
+
+    expect(
+      resolveMetadataBase({
+        NEXT_PUBLIC_APP_URL: "javascript:alert(1)",
+        VERCEL_PROJECT_PRODUCTION_URL: "tokentrim.vercel.app",
+      }).toString(),
+    ).toBe("https://tokentrim.vercel.app/");
+
+    expect(resolveMetadataBase({}).toString()).toBe("http://localhost:3000/");
+    expect(
+      resolveMetadataBase({ NEXT_PUBLIC_APP_URL: "not-a-valid-url" }).toString(),
+    ).toBe("http://localhost:3000/");
   });
 });

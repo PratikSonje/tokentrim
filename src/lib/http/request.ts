@@ -84,6 +84,33 @@ export function resolveShareOrigin(
   return requestOrigin;
 }
 
+/**
+ * Safely resolves a `URL` for Next.js `metadataBase` without throwing during
+ * builds or CI when `NEXT_PUBLIC_APP_URL` is unset or invalid.
+ */
+export function resolveMetadataBase(
+  env: Record<string, string | undefined> = process.env,
+): URL {
+  const configuredAppUrl = env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configuredAppUrl) {
+    const origin = parseHttpOrigin(configuredAppUrl);
+    if (origin) {
+      return new URL(origin);
+    }
+  }
+
+  const vercelHost =
+    env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    const origin = parseTrustedHostEnv(vercelHost);
+    if (origin) {
+      return new URL(origin);
+    }
+  }
+
+  return new URL("http://localhost:3000");
+}
+
 export function buildShareUrl(
   id: string,
   requestUrl: string,

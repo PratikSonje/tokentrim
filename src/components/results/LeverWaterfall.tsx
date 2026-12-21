@@ -7,10 +7,10 @@ export function LeverWaterfall({ result }: { result: WorkloadCostResult }) {
   return (
     <section
       aria-label="5-lever sequential waterfall breakdown"
-      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-sm"
+      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-sm sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-semibold text-white">
             Sequential 5-Lever Waterfall (Zero Double-Counting)
           </h2>
@@ -19,7 +19,7 @@ export function LeverWaterfall({ result }: { result: WorkloadCostResult }) {
             Pricing → Meterline 20%. Each lever acts only on remaining spend.
           </p>
         </div>
-        <p className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-mono text-slate-300">
+        <p className="max-w-full break-words rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-300">
           {formatUsd(result.baselineSpend)} − {formatUsd(result.totalSavings)} ={" "}
           <span className="font-semibold text-emerald-300">
             {formatUsd(result.optimisedSpend)}
@@ -62,7 +62,7 @@ export function LeverWaterfall({ result }: { result: WorkloadCostResult }) {
                     {step.note}
                   </span>
                 </div>
-                <div className="flex shrink-0 items-baseline gap-3 tabular-nums">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 tabular-nums">
                   <span className={`font-semibold ${amountColor}`}>
                     {isLever ? `-${formatUsd(step.amount)}` : formatUsd(step.amount)}
                     /mo

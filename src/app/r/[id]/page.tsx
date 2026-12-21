@@ -69,9 +69,9 @@ export default async function SharedReportPage({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6 lg:py-14">
-      <header className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-sm">
+      <header className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
               Shared TokenTrim Audit Snapshot
             </p>
@@ -91,7 +91,7 @@ export default async function SharedReportPage({
 
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-400/60 hover:text-white"
+            className="inline-flex w-full shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-400/60 hover:text-white sm:w-auto"
           >
             Run your own LLM cost audit →
           </Link>

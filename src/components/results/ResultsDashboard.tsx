@@ -42,11 +42,11 @@ export function ResultsDashboard({
     >
       {/* Headline KPIs: Baseline, Self-serve API Savings, and + Meterline 20% clearly separated */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/85 p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
             Baseline Monthly Spend
           </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-white tabular-nums sm:text-3xl">
             {formatUsd(result.baselineSpend)}
             <span className="text-base font-normal text-slate-400">/mo</span>
           </p>
@@ -56,11 +56,11 @@ export function ResultsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-5 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
             Self-Serve API Savings (Levers 1–4)
           </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-emerald-300 tabular-nums">
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-emerald-300 tabular-nums sm:text-3xl">
             {formatUsd(result.selfServeSavings)}
             <span className="text-base font-normal text-emerald-200/80">
               /mo
@@ -75,11 +75,11 @@ export function ResultsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-cyan-500/40 bg-cyan-950/25 p-5 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-cyan-500/40 bg-cyan-950/25 p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-cyan-300">
             + Meterline {meterlineDiscountPct}% Committed Capacity
           </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-cyan-300 tabular-nums">
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-cyan-300 tabular-nums sm:text-3xl">
             {formatUsd(result.optimisedSpend)}
             <span className="text-base font-normal text-cyan-200/80">/mo</span>
           </p>
@@ -101,7 +101,7 @@ export function ResultsDashboard({
       {/* Honest Disclosures & Audit Assumptions */}
       <section
         aria-label="Methodology and pricing disclosures"
-        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-xs text-slate-300"
+        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 sm:p-5"
       >
         <h2 className="text-sm font-semibold text-white">
           Audit Assumptions & Honest Disclosures
@@ -146,7 +146,7 @@ export function ResultsDashboard({
       {mode === "shared" ? (
         <section
           aria-label="Run your own audit"
-          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-5 shadow-sm"
+          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-4 shadow-sm sm:p-5"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-2xl space-y-1">
@@ -158,10 +158,10 @@ export function ResultsDashboard({
                 deterministic optimization levers with zero login required.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href="/"
-                className="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                className="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:w-auto"
               >
                 Run your own LLM cost audit →
               </Link>

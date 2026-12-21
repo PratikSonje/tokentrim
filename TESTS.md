@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (65 Tests Across 16 Files)
+## Test Inventory (67 Tests Across 17 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -155,7 +155,7 @@ npm test
 | 3 | `silently short-circuits honeypot submissions without touching DB or Resend, and validates 400 / 413 / 429 / 503` | Verifies non-empty `website` honeypot returns HTTP `200` with zero DB/Resend calls, invalid email returns `400`, >32 KB UTF-8 body returns `413`, 6th submission/hr returns `429` + `Retry-After` without inserting `audit_reports` or calling Resend, and missing `DATABASE_URL` returns `503`. |
 | 4 | `blocks Host / X-Forwarded-Host phishing injection in Resend emails and fails closed without canonical origin in production` | Verifies untrusted non-loopback `Host`/`X-Forwarded-Host` without `NEXT_PUBLIC_APP_URL` fails closed (`503`) before DB/Resend, and configured `NEXT_PUBLIC_APP_URL` (trailing slash stripped) prevents spoofed host injection in Resend emails. |
 
-### 16. `src/lib/http/request.test.ts` (5 Tests — Share URL Origin Validation)
+### 16. `src/lib/http/request.test.ts` (6 Tests — Share URL Origin & Metadata Base Validation)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
@@ -164,3 +164,10 @@ npm test
 | 3 | `falls back to trusted Vercel deployment host env vars when NEXT_PUBLIC_APP_URL is unset` | Verifies `VERCEL_PROJECT_PRODUCTION_URL` and `VERCEL_URL` take precedence over `requestUrl` when `NEXT_PUBLIC_APP_URL` is unset. |
 | 4 | `fails closed in production for untrusted non-loopback request origins while allowing loopback` | Verifies non-loopback request origins fail closed with `ShareUrlError` in `NODE_ENV=production` while `localhost` loopback remains allowed. |
 | 5 | `rejects non-http(s) request URLs in any environment` | Verifies non-`http:`/`https:` request URLs are rejected across all environments. |
+| 6 | `uses NEXT_PUBLIC_APP_URL when valid, falls back to Vercel host, and never throws when unset or invalid` | Verifies `resolveMetadataBase` uses `NEXT_PUBLIC_APP_URL`, falls back to `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL`, and returns `http://localhost:3000/` without throwing when unset or invalid. |
+
+### 17. `src/app/robots.test.ts` (1 Test — Crawler Rules)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `allows root crawling while explicitly disallowing /r/ and /api/` | Verifies `robots()` allows `/` for `userAgent: "*"` and explicitly disallows `/r/` and `/api/`. |

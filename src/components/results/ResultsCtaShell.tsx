@@ -277,10 +277,10 @@ export function ResultsCtaShell({
   return (
     <section
       aria-label="Next steps for your optimization report"
-      className={`rounded-2xl border p-5 shadow-sm ${borderClass}`}
+      className={`rounded-2xl border p-4 shadow-sm sm:p-5 ${borderClass}`}
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl space-y-1.5">
+        <div className="min-w-0 max-w-2xl space-y-1.5">
           <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
             {copy.badge}
           </span>
@@ -290,7 +290,7 @@ export function ResultsCtaShell({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={() => {
@@ -298,7 +298,7 @@ export function ResultsCtaShell({
               setLeadFeedback(null);
             }}
             aria-expanded={showLeadForm}
-            className="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+            className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto"
           >
             {copy.primaryActionLabel}
           </button>
@@ -308,7 +308,7 @@ export function ResultsCtaShell({
               onClick={handleCopyShareLink}
               disabled={isCopyingShare}
               aria-busy={isCopyingShare}
-              className="rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+              className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 sm:w-auto"
             >
               {isCopyingShare
                 ? "Creating link..."
@@ -323,7 +323,7 @@ export function ResultsCtaShell({
       {shareFeedback && (
         <div
           role={shareFeedback.kind === "error" ? "alert" : "status"}
-          className={`mt-4 rounded-xl border px-4 py-3 text-xs ${
+          className={`mt-4 min-w-0 rounded-xl border px-4 py-3 text-xs ${
             shareFeedback.kind === "error"
               ? "border-rose-500/40 bg-rose-950/40 text-rose-100"
               : "border-emerald-500/35 bg-emerald-950/35 text-emerald-100"
@@ -331,12 +331,12 @@ export function ResultsCtaShell({
         >
           <p>{shareFeedback.message}</p>
           {shareFeedback.shareUrl && (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="mt-2 min-w-0">
               <a
                 href={shareFeedback.shareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-[11px] text-emerald-300 underline underline-offset-2 hover:text-emerald-200 break-all"
+                className="block font-mono text-[11px] text-emerald-300 underline underline-offset-2 hover:text-emerald-200 break-all"
               >
                 {shareFeedback.shareUrl}
               </a>
@@ -429,7 +429,7 @@ export function ResultsCtaShell({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p className="text-[11px] text-slate-400">
               Used only to email your report and follow up on Meterline capacity
               — never shown on your shareable <code>/r/[id]</code> link.
@@ -438,7 +438,7 @@ export function ResultsCtaShell({
               type="submit"
               disabled={isSubmittingLead}
               aria-busy={isSubmittingLead}
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+              className="w-full rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto"
             >
               {isSubmittingLead ? "Saving & sending..." : "Send my report"}
             </button>
@@ -447,7 +447,7 @@ export function ResultsCtaShell({
           {leadFeedback && (
             <div
               role={leadFeedback.ok ? "status" : "alert"}
-              className={`rounded-xl border px-4 py-3 text-xs ${
+              className={`min-w-0 rounded-xl border px-4 py-3 text-xs ${
                 leadFeedback.ok
                   ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-100"
                   : "border-rose-500/40 bg-rose-950/40 text-rose-100"
@@ -455,12 +455,12 @@ export function ResultsCtaShell({
             >
               <p>{leadFeedback.message}</p>
               {leadFeedback.shareUrl && (
-                <div className="mt-2 flex flex-wrap items-center gap-3">
+                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3">
                   <a
                     href={leadFeedback.shareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[11px] text-emerald-300 underline underline-offset-2 hover:text-emerald-200 break-all"
+                    className="min-w-0 font-mono text-[11px] text-emerald-300 underline underline-offset-2 hover:text-emerald-200 break-all"
                   >
                     {leadFeedback.shareUrl}
                   </a>

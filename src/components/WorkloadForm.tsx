@@ -292,7 +292,7 @@ export function WorkloadForm() {
     <div className="space-y-8">
       <section
         aria-label="Plain-English AI workload intake"
-        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm"
+        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm sm:p-5"
       >
         <form onSubmit={handleIntakeSubmit} noValidate className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -352,7 +352,7 @@ export function WorkloadForm() {
               type="submit"
               disabled={isParseDisabled}
               aria-busy={isParsingIntake}
-              className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              className="w-full rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:w-auto"
             >
               {isParsingIntake ? "Parsing workload..." : "Parse workload"}
             </button>
@@ -463,18 +463,18 @@ export function WorkloadForm() {
             return (
               <fieldset
                 key={line.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm"
+                className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 shadow-sm sm:p-5"
               >
                 <legend className="sr-only">
                   Workload Line {index + 1}
                 </legend>
 
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-                  <div className="flex flex-1 flex-wrap items-center gap-3">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
                     <span className="inline-flex h-7 items-center rounded-full bg-slate-800 px-2.5 text-xs font-semibold text-slate-200">
                       Line {index + 1}
                     </span>
-                    <div className="min-w-[200px] flex-1">
+                    <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                       <label
                         htmlFor={`${line.id}-label`}
                         className="sr-only"
@@ -511,7 +511,7 @@ export function WorkloadForm() {
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {/* Field 1a: Current Provider */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-provider`}
                       className="block text-xs font-medium text-slate-300"
@@ -538,7 +538,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 1b: Current Model */}
-                  <div className="lg:col-span-2">
+                  <div className="min-w-0 lg:col-span-2">
                     <label
                       htmlFor={`${line.id}-model`}
                       className="block text-xs font-medium text-slate-300"
@@ -592,7 +592,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 2: Requests per month */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-requests`}
                       className="block text-xs font-medium text-slate-300"
@@ -638,7 +638,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 3a: Avg input tokens */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-input-tokens`}
                       className="block text-xs font-medium text-slate-300"
@@ -684,7 +684,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 3b: Avg output tokens */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-output-tokens`}
                       className="block text-xs font-medium text-slate-300"
@@ -733,7 +733,7 @@ export function WorkloadForm() {
                 {/* Fields 4–7 in a balanced 2-column grid so Quality Requirement fits cleanly and Field 7 is not orphaned */}
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {/* Field 4: Task type */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-task`}
                       className="block text-xs font-medium text-slate-300"
@@ -775,7 +775,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 5: Quality requirement */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-quality`}
                       className="block text-xs font-medium text-slate-300"
@@ -821,7 +821,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 6: Repeated prefix share (%) */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-prefix-share`}
                       className="block text-xs font-medium text-slate-300"
@@ -867,7 +867,7 @@ export function WorkloadForm() {
                   </div>
 
                   {/* Field 7: 24h-deferrable share (%) */}
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-deferrable-share`}
                       className="block text-xs font-medium text-slate-300"
@@ -917,19 +917,19 @@ export function WorkloadForm() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={handleAddLine}
             disabled={lines.length >= MAX_WORKLOAD_LINES}
-            className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
           >
             + Add workload line
           </button>
 
           <button
             type="submit"
-            className="rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+            className="w-full rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto"
           >
             Calculate deterministic savings
           </button>
