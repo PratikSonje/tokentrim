@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BENCHMARK_SOURCES, MODELS, getQualifiedTasks, type ProviderId } from "./models";
 
-describe("Verified Model Catalog (Day 1 integrity checks)", () => {
+describe("Verified Model Catalog integrity", () => {
   it("covers at least 6 required providers and at least 18 distinct models", () => {
     const providers = new Set(MODELS.map((m) => m.provider));
     const expectedProviders: ProviderId[] = [

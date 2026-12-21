@@ -510,7 +510,6 @@ export function WorkloadForm() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {/* Field 1a: Current Provider */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-provider`}
@@ -537,7 +536,6 @@ export function WorkloadForm() {
                     </select>
                   </div>
 
-                  {/* Field 1b: Current Model */}
                   <div className="min-w-0 lg:col-span-2">
                     <label
                       htmlFor={`${line.id}-model`}
@@ -591,7 +589,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 2: Requests per month */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-requests`}
@@ -637,7 +634,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 3a: Avg input tokens */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-input-tokens`}
@@ -683,7 +679,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 3b: Avg output tokens */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-output-tokens`}
@@ -730,9 +725,7 @@ export function WorkloadForm() {
                   </div>
                 </div>
 
-                {/* Fields 4–7 in a balanced 2-column grid so Quality Requirement fits cleanly and Field 7 is not orphaned */}
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {/* Field 4: Task type */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-task`}
@@ -774,7 +767,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 5: Quality requirement */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-quality`}
@@ -820,7 +812,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 6: Repeated prefix share (%) */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-prefix-share`}
@@ -866,7 +857,6 @@ export function WorkloadForm() {
                     )}
                   </div>
 
-                  {/* Field 7: 24h-deferrable share (%) */}
                   <div className="min-w-0">
                     <label
                       htmlFor={`${line.id}-deferrable-share`}

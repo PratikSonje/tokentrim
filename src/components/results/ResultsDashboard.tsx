@@ -40,7 +40,6 @@ export function ResultsDashboard({
       aria-label="Deterministic cost optimization results"
       className="space-y-6"
     >
-      {/* Headline KPIs: Baseline, Self-serve API Savings, and + Meterline 20% clearly separated */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/85 p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
@@ -98,7 +97,6 @@ export function ResultsDashboard({
 
       <LineBreakdownSection lines={result.lines} />
 
-      {/* Honest Disclosures & Audit Assumptions */}
       <section
         aria-label="Methodology and pricing disclosures"
         className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 sm:p-5"

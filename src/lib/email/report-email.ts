@@ -36,7 +36,6 @@ function sanitizeHttpUrl(rawUrl: string): string {
       return parsed.toString();
     }
   } catch {
-    // Fall through to throw explicit error on invalid report link
   }
   throw new Error("Report share URL must be a valid http(s) URL.");
 }

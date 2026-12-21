@@ -30,7 +30,6 @@ describe("Results presentation & waterfall helpers", () => {
     expect(steps[0]?.amount).toBeCloseTo(2800, 6);
     expect(steps[0]?.barWidthPct).toBe(100);
 
-    // Final step equals optimisedSpend
     const finalStep = steps[6]!;
     expect(finalStep.label).toBe("Optimised Monthly Spend");
     expect(finalStep.amount).toBeCloseTo(costResult.optimisedSpend, 6);

@@ -255,7 +255,6 @@ describe("POST /api/leads route handler", () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
 
-    // 1. Honeypot
     const botRes = await POST(
       makeLeadRequest(
         {
@@ -274,7 +273,6 @@ describe("POST /api/leads route handler", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
 
-    // 2. Invalid email -> 400
     const badEmailRes = await POST(
       makeLeadRequest(
         { email: "not-an-email", workload: { lines: [VALID_LINE] } },
@@ -287,7 +285,6 @@ describe("POST /api/leads route handler", () => {
       code: "INVALID_LEAD_INPUT",
     });
 
-    // 3. Oversize >32KB UTF-8 body -> 413
     const hugeRes = await POST(
       makeLeadRequest(
         {
@@ -304,7 +301,6 @@ describe("POST /api/leads route handler", () => {
       code: "PAYLOAD_TOO_LARGE",
     });
 
-    // 4. Rate limit -> 429
     let count = 0;
     let resendCallsWhileTesting = 0;
     let reportInsertCallsDuringRateLimit = 0;
@@ -384,7 +380,6 @@ describe("POST /api/leads route handler", () => {
     expect(resendCallsWhileTesting).toBe(resendBeforeLimit);
     expect(reportInsertCallsDuringRateLimit).toBe(0);
 
-    // 5. Missing DATABASE_URL -> 503
     vi.stubEnv("DATABASE_URL", "");
     const noDbRes = await POST(
       makeLeadRequest(

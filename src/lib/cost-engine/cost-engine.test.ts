@@ -173,7 +173,7 @@ describe("Deterministic 5-lever cost engine", () => {
       },
     ]);
     const routedLine = crossProviderRouted.lines[0]!;
-    // ministral-3-3b-25-12 is disqualified for code generation -> Step 2 falls back cross-provider to gpt-6-luna
+    // ministral-3-3b-25-12 is disqualified for code generation -> routing falls back cross-provider to gpt-6-luna
     expect(routedLine.recommendedModel.id).toBe("mistral-small-4-0-26-03");
     expect(routedLine.routingModel?.id).toBe("gpt-6-luna");
     expect(routedLine.routingSplit).toBe(0.2);

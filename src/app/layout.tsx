@@ -10,11 +10,14 @@ export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: APP_TITLE,
   description: APP_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: APP_TITLE,
     description: APP_DESCRIPTION,
     type: "website",
-    siteName: "TokenTrim by Meterline",
+    siteName: "TokenTrim",
     url: "/",
   },
   twitter: {

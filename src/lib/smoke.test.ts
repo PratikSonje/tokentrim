@@ -5,7 +5,7 @@ export const APP_IDENTITY = {
   companyName: "Meterline",
 } as const;
 
-describe("TokenTrim Day 1 smoke test", () => {
+describe("TokenTrim identity smoke test", () => {
   it("exposes the canonical product and company identity", () => {
     expect(APP_IDENTITY.productName).toBe("TokenTrim");
     expect(APP_IDENTITY.companyName).toBe("Meterline");

@@ -383,7 +383,7 @@ export function calculateLineCost(
     input.taskType,
   );
 
-  // Step 1: Model Downgrade (globally cheapest qualifying model in target tier; break exact ties on current provider)
+  // Lever 1: Model Downgrade (cheapest qualifying model in target tier; break exact ties on current provider)
   let recommendedModel = currentModel;
   let downgradeIsCrossProvider = false;
 
@@ -416,7 +416,7 @@ export function calculateLineCost(
   );
   const downgradeSavings = Math.max(0, baselineSpend - afterDowngradeSpend);
 
-  // Step 2: Routing
+  // Lever 2: Task Routing
   let routingModel: ModelSpec | null = null;
   let routingSplit = 0;
   let routingIsCrossProvider = false;
@@ -462,7 +462,7 @@ export function calculateLineCost(
     : afterDowngradeSpend;
   const routingSavings = Math.max(0, afterDowngradeSpend - afterRoutingSpend);
 
-  // Step 3 (Prompt Caching) & Step 4 (Batch Pricing) per active segment
+  // Levers 3 & 4: Prompt Caching and Batch Pricing per active segment
   const primaryPricing = computeSegmentCachingAndBatch(
     recommendedModel,
     requestsPerMonth * primaryShare,
@@ -491,7 +491,7 @@ export function calculateLineCost(
     downgradeSavings + routingSavings + cachingSavings + batchSavings;
   const selfServeOptimisedSpend = Math.max(0, baselineSpend - selfServeSavings);
 
-  // Step 5: Meterline Committed Capacity (20% off remaining list-price spend)
+  // Lever 5: Meterline Committed Capacity (20% off remaining list-price spend)
   const meterlineSavings =
     selfServeOptimisedSpend * METERLINE_COMMITTED_DISCOUNT;
   const totalSavings = selfServeSavings + meterlineSavings;

@@ -18,7 +18,7 @@ npm test
 
 ---
 
-## Test Inventory (67 Tests Across 17 Files)
+## Test Inventory (70 Tests Across 18 Files)
 
 ### 1. `src/lib/cost-engine/cost-engine.test.ts` (7 Tests — Deterministic 5-Lever Cost Engine)
 
@@ -166,8 +166,16 @@ npm test
 | 5 | `rejects non-http(s) request URLs in any environment` | Verifies non-`http:`/`https:` request URLs are rejected across all environments. |
 | 6 | `uses NEXT_PUBLIC_APP_URL when valid, falls back to Vercel host, and never throws when unset or invalid` | Verifies `resolveMetadataBase` uses `NEXT_PUBLIC_APP_URL`, falls back to `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL`, and returns `http://localhost:3000/` without throwing when unset or invalid. |
 
-### 17. `src/app/robots.test.ts` (1 Test — Crawler Rules)
+### 17. `src/app/robots.test.ts` (2 Tests — Crawler Rules & Sitemap Link)
 
 | # | Test Case | What It Covers |
 | :-: | :--- | :--- |
-| 1 | `allows root crawling while explicitly disallowing /r/ and /api/` | Verifies `robots()` allows `/` for `userAgent: "*"` and explicitly disallows `/r/` and `/api/`. |
+| 1 | `allows root crawling, disallows /r/ and /api/, and references sitemap.xml` | Verifies `robots()` allows `/` for `userAgent: "*"`, explicitly disallows `/r/` and `/api/`, and references `/sitemap.xml` via `resolveMetadataBase()`. |
+| 2 | `uses protocol-less Vercel host vars and never throws when env vars are unset` | Verifies `VERCEL_PROJECT_PRODUCTION_URL` resolves with `https://` and unset env vars fall back safely without throwing. |
+
+### 18. `src/app/sitemap.test.ts` (2 Tests — Public Sitemap)
+
+| # | Test Case | What It Covers |
+| :-: | :--- | :--- |
+| 1 | `lists only the public landing page / and never exposes /r/ or /api/` | Verifies `sitemap()` returns only `/` and never includes `/r/` or `/api/` paths. |
+| 2 | `resolves Vercel deployment hostnames cleanly and never throws when env vars are unset` | Verifies `VERCEL_PROJECT_PRODUCTION_URL` resolves with `https://` and unset env vars fall back cleanly during build/CI. |

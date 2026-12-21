@@ -35,6 +35,7 @@ export async function generateMetadata({
     return {
       title: "Report Not Found — TokenTrim",
       description: "This TokenTrim audit snapshot could not be found.",
+      alternates: {},
       robots: { index: false, follow: false },
     };
   }
@@ -46,6 +47,7 @@ export async function generateMetadata({
   return {
     title: `Save ${formatUsd(result.totalSavings)}/mo (${formatUsd(result.annualSavings)}/yr) — TokenTrim Audit`,
     description: `Shared TokenTrim cost audit across ${lineLabel}: ${formatUsd(result.baselineSpend)}/mo baseline to ${formatUsd(result.optimisedSpend)}/mo optimised.`,
+    alternates: {},
     robots: { index: false, follow: false },
   };
 }
